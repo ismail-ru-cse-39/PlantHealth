@@ -1,0 +1,134 @@
+from __future__ import annotations
+
+import time
+from dataclasses import dataclass
+
+from PIL import Image
+
+
+class SensorError(RuntimeError):
+    pass
+
+
+@dataclass(frozen=True)
+class MoistureReading:
+    raw: float
+    air_temp_c: float | None = None
+    air_humidity_pct: float | None = None
+    source: str = ""
+
+
+def _average(read_once, samples: int = 8) -> float:
+    values = [float(read_once()) for _ in range(samples)]
+    return sum(values) / len(values)
+
+
+def _read_ads1115_once(bus_number: int = 1, address: int = 0x48) -> int:
+    try:
+        from smbus2 import SMBus
+    except Exception:
+        from smbus import SMBus
+
+    # Start one conversion on AIN0, ±4.096 V, 128 samples per second.
+    config = 0xC383
+    with SMBus(bus_number) as bus:
+        bus.write_i2c_block_data(address, 0x01, [(config >> 8) & 0xFF, config & 0xFF])
+        time.sleep(0.02)
+        data = bus.read_i2c_block_data(address, 0x00, 2)
+    value = (data[0] << 8) | data[1]
+    if value & 0x8000:
+        value -= 0x10000
+    return value
+
+
+def _read_mcp3008_once(channel: int = 0, bus: int = 0, device: int = 0) -> int:
+    import spidev
+
+    spi = spidev.SpiDev()
+    spi.open(bus, device)
+    spi.max_speed_hz = 1350000
+    try:
+        response = spi.xfer2([1, (8 + channel) << 4, 0])
+    finally:
+        spi.close()
+    return ((response[1] & 3) << 8) | response[2]
+
+
+def _environment() -> tuple[float | None, float | None]:
+    try:
+        from sense_hat import SenseHat
+    except Exception:
+        return None, None
+    hat = SenseHat()
+    return float(hat.get_temperature()), float(hat.get_humidity())
+
+
+def read_moisture() -> MoistureReading:
+    errors = []
+    raw = None
+    source = ""
+    try:
+        raw = _average(_read_ads1115_once)
+        source = "ADS1115"
+    except Exception as exc:
+        errors.append(f"ADS1115: {exc}")
+    if raw is None:
+        try:
+            raw = _average(_read_mcp3008_once)
+            source = "MCP3008"
+        except Exception as exc:
+            errors.append(f"MCP3008: {exc}")
+    if raw is None:
+        detail = " ".join(errors)
+        raise SensorError(
+            "The moisture sensor is not available. Connect a capacitive probe "
+            "through an ADS1115 on I2C or an MCP3008 on SPI, and turn that bus on "
+            f"in Raspberry Pi settings. {detail}"
+        )
+    temp, humidity = _environment()
+    return MoistureReading(raw=raw, air_temp_c=temp, air_humidity_pct=humidity, source=source)
+
+
+def _to_rgb(array) -> Image.Image:
+    import numpy as np
+
+    values = np.asarray(array)
+    if values.ndim == 2:
+        return Image.fromarray(values).convert("RGB")
+    if values.shape[2] == 4:
+        values = values[:, :, :3]
+    return Image.fromarray(values[:, :, :3]).convert("RGB")
+
+
+def capture_image() -> Image.Image:
+    try:
+        from picamera2 import Picamera2
+
+        camera = Picamera2()
+        try:
+            camera.configure(camera.create_still_configuration(main={"size": (1280, 720), "format": "RGB888"}))
+            camera.start()
+            time.sleep(0.4)
+            frame = camera.capture_array()
+        finally:
+            camera.stop()
+            camera.close()
+        return _to_rgb(frame)
+    except Exception as camera_error:
+        try:
+            import cv2
+        except Exception as cv_error:
+            raise SensorError(
+                "The camera is not available. Connect the Raspberry Pi camera and install "
+                f"Picamera2. Camera error: {camera_error}. OpenCV error: {cv_error}"
+            ) from camera_error
+        device = cv2.VideoCapture(0)
+        try:
+            if not device.isOpened():
+                raise SensorError("The camera is not available on /dev/video0.")
+            ok, frame = device.read()
+        finally:
+            device.release()
+        if not ok:
+            raise SensorError("The camera did not return a frame.")
+        return _to_rgb(frame[:, :, ::-1])
