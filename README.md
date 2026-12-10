@@ -163,17 +163,19 @@ Weights, calibration, collected photographs, the split file, and the live log ar
 
 ## Sensor wiring
 
-The commands do not take a port number. They read fixed pins. Use an ADS1115 on the Pi’s I2C bus. The probe voltage goes to A0. The Pi’s own pins cannot measure that voltage. The ADS1115 does, then reports it over I2C. Power the probe and the ADS1115 from 3.3 V.
+The commands do not take a port number. They read fixed pins. The moisture board in this setup is a PCF8591 on the Pi’s I2C bus. The probe voltage goes to AIN0. The Pi’s own pins cannot measure that voltage. The PCF8591 does, then reports an 8-bit sample over I2C. Power the probe and the PCF8591 from 3.3 V.
 
 | Wire | Connect to |
 | --- | --- |
-| Probe VCC and ADS1115 VDD | Pi pin 1 (3.3 V) |
-| Probe GND, ADS1115 GND, and ADS1115 ADDR | Pi pin 6 (Ground) |
-| ADS1115 SDA | Pi pin 3 (GPIO 2) |
-| ADS1115 SCL | Pi pin 5 (GPIO 3) |
-| Probe AOUT | ADS1115 A0 |
+| Probe VCC and PCF8591 VCC | Pi pin 1 (3.3 V) |
+| Probe GND, PCF8591 GND, and address pins A0, A1, A2 | Pi pin 6 (Ground) |
+| PCF8591 SDA | Pi pin 3 (GPIO 2) |
+| PCF8591 SCL | Pi pin 5 (GPIO 3) |
+| Probe AOUT | PCF8591 AIN0 |
 
-ADDR tied to ground selects address `0x48` on I2C bus 1. Leave A1, A2, and A3 empty. Do not connect the probe’s digital pin.
+Address pins tied to ground select address `0x48` on I2C bus 1. Leave AIN1, AIN2, and AIN3 empty. The PCF8591 pin marked AOUT is a DAC output. Do not connect the probe to that pin, and do not connect the probe’s digital pin.
+
+An ADS1115 is accepted on the same address only when its configuration register reads back as an ADS1115. A PCF8591 does not, so the program then reads AIN0 from the PCF8591. An MCP3008 is read only when neither I2C chip answers. It uses SPI bus 0, device CE0, and channel 0. Turn on SPI for that board.
 
 The camera uses the CSI socket, not those pins. Shut the Pi down, insert the ribbon with the metal contacts facing the contacts inside the socket, and boot again.
 
@@ -188,7 +190,7 @@ rpicam-still -o test.jpg
 
 `i2cdetect` should show `48`. `test.jpg` should be a normal colour photograph. The still is saved through the camera’s JPEG encoder so the training image keeps its colours.
 
-An MCP3008 is read only when the ADS1115 is absent. It uses SPI bus 0, device CE0, and channel 0. Turn on SPI for that board.
+MCP3008 wiring, used only when the I2C chips do not answer:
 
 | MCP3008 | Pi pin |
 | --- | --- |
@@ -206,7 +208,7 @@ An MCP3008 is read only when the ADS1115 is absent. It uses SPI bus 0, device CE
 | --- | --- |
 | `run.sh` | Creates `.venv`, installs torch there, then runs the command |
 | `plant_health/__main__.py` | `live`, `collect`, `train`, `test` |
-| `plant_health/sensors.py` | ADS1115 on I2C bus 1 address `0x48` input A0, then MCP3008, then the camera |
+| `plant_health/sensors.py` | PCF8591 on I2C bus 1 address `0x48` input AIN0, after an ADS1115 config check, then MCP3008, then the camera |
 | `plant_health/collect.py` | Writes one photograph and one CSV row |
 | `plant_health/leaf_model.py` | MobileNetV2 training, cutoff, and prediction |
 | `plant_health/moisture_model.py` | Logistic regression and the 30/70 fallback |

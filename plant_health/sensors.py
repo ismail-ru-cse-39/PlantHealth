@@ -35,11 +35,17 @@ def _open_i2c(bus_number: int):
 
 def _read_ads1115_once(bus_number: int = 1, address: int = 0x48) -> int:
     # Start one conversion on AIN0, ±4.096 V, 128 samples per second.
+    # A PCF8591 uses the same address, so the config register must match
+    # before this result is trusted.
     config = 0xC383
     bus = _open_i2c(bus_number)
     try:
         bus.write_i2c_block_data(address, 0x01, [(config >> 8) & 0xFF, config & 0xFF])
         time.sleep(0.02)
+        check = bus.read_i2c_block_data(address, 0x01, 2)
+        seen = (check[0] << 8) | check[1]
+        if (seen & 0x7FFF) != (config & 0x7FFF):
+            raise OSError(f"address {address:#x} is not an ADS1115")
         data = bus.read_i2c_block_data(address, 0x00, 2)
     finally:
         bus.close()
@@ -47,6 +53,21 @@ def _read_ads1115_once(bus_number: int = 1, address: int = 0x48) -> int:
     if value & 0x8000:
         value -= 0x10000
     return value
+
+
+def _read_pcf8591_once(bus_number: int = 1, address: int = 0x48, channel: int = 0) -> int:
+    # Four single-ended inputs, DAC off. The low two bits select AIN0–AIN3.
+    # The first byte after a control write is the previous conversion.
+    control = channel & 0x03
+    bus = _open_i2c(bus_number)
+    try:
+        bus.write_byte(address, control)
+        time.sleep(0.01)
+        bus.read_byte(address)
+        value = bus.read_byte(address)
+    finally:
+        bus.close()
+    return int(value) & 0xFF
 
 
 def _read_mcp3008_once(channel: int = 0, bus: int = 0, device: int = 0) -> int:
@@ -82,6 +103,12 @@ def read_moisture() -> MoistureReading:
         errors.append(f"ADS1115: {exc}")
     if raw is None:
         try:
+            raw = _average(_read_pcf8591_once)
+            source = "PCF8591"
+        except Exception as exc:
+            errors.append(f"PCF8591: {exc}")
+    if raw is None:
+        try:
             raw = _average(_read_mcp3008_once)
             source = "MCP3008"
         except Exception as exc:
@@ -90,7 +117,7 @@ def read_moisture() -> MoistureReading:
         detail = " ".join(errors)
         raise SensorError(
             "The moisture sensor is not available. Connect a capacitive probe "
-            "through an ADS1115 on I2C or an MCP3008 on SPI, and turn that bus on "
+            "through a PCF8591 or an ADS1115 on I2C, or an MCP3008 on SPI, and turn that bus on "
             f"in Raspberry Pi settings. {detail}"
         )
     temp, humidity = _environment()
