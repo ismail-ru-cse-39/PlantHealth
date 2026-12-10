@@ -81,6 +81,37 @@ def read_moisture_rows(home: Path) -> list[dict[str, str]]:
         return list(csv.DictReader(handle))
 
 
+def write_moisture_rows(home: Path, rows: list[dict[str, str]]) -> None:
+    ensure_layout(home)
+    path = moisture_csv(home)
+    with path.open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS)
+        writer.writeheader()
+        for row in rows:
+            writer.writerow({key: row.get(key, "") for key in CSV_FIELDS})
+
+
+def fill_moisture_percents(home: Path) -> None:
+    calibration = load_calibration(home)
+    if calibration is None:
+        return
+    rows = read_moisture_rows(home)
+    changed = False
+    for row in rows:
+        raw = _raw(row)
+        if raw is None:
+            continue
+        percent = raw_to_percent(raw, calibration)
+        if percent is None:
+            continue
+        text = f"{percent:.4f}"
+        if row.get("moisture_pct") != text:
+            row["moisture_pct"] = text
+            changed = True
+    if changed:
+        write_moisture_rows(home, rows)
+
+
 def append_moisture_row(home: Path, row: dict[str, str]) -> None:
     ensure_layout(home)
     path = moisture_csv(home)

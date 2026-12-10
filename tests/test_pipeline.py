@@ -16,6 +16,7 @@ from plant_health.data_layout import (
     list_leaf_images,
     load_split,
     raw_to_percent,
+    read_moisture_rows,
     update_split,
 )
 from plant_health.decide import final_decision
@@ -105,6 +106,16 @@ class ProjectTests(unittest.TestCase):
                     air_temp_c=20,
                     air_humidity_pct=40,
                 )
+
+    def test_dry_then_wet_fills_both_percents(self):
+        dry = collect_sample(self.home, moisture_label="Dry", raw=26000)
+        self.assertIsNone(dry["moisture_pct"])
+        self.assertEqual(read_moisture_rows(self.home)[0]["moisture_pct"], "")
+        wet = collect_sample(self.home, moisture_label="Wet", raw=10000)
+        self.assertAlmostEqual(wet["moisture_pct"], 100.0, places=3)
+        rows = read_moisture_rows(self.home)
+        self.assertEqual(rows[0]["moisture_pct"], "0.0000")
+        self.assertEqual(rows[1]["moisture_pct"], "100.0000")
 
     def test_collect_train_test_and_live(self):
         self._collect_set()

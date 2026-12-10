@@ -11,6 +11,7 @@ from .data_layout import (
     canonical_leaf,
     canonical_moisture,
     ensure_layout,
+    fill_moisture_percents,
     load_calibration,
     raw_to_percent,
     read_moisture_rows,
@@ -33,23 +34,24 @@ def collect_sample(
     leaf = canonical_leaf(leaf_label) if leaf_label else ""
     moisture = canonical_moisture(moisture_label) if moisture_label else ""
     ensure_layout(home)
+    if moisture and raw is None:
+        reading = read_moisture()
+        raw = reading.raw
+        air_temp_c = reading.air_temp_c
+        air_humidity_pct = reading.air_humidity_pct
+    if leaf and image is None:
+        image = capture_image()
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_%f")
     sample_id = stamp
     relative_image = ""
     if leaf:
-        if image is None:
-            image = capture_image()
         folder = data_dir(home) / "leaf" / leaf
         folder.mkdir(parents=True, exist_ok=True)
         destination = folder / f"{sample_id}.jpg"
         image.convert("RGB").save(destination, format="JPEG", quality=95)
         relative_image = f"leaf/{leaf}/{sample_id}.jpg"
+    percent = None
     if moisture or raw is not None:
-        if raw is None:
-            reading = read_moisture()
-            raw = reading.raw
-            air_temp_c = reading.air_temp_c
-            air_humidity_pct = reading.air_humidity_pct
         calibration = load_calibration(home)
         percent = raw_to_percent(raw, calibration) if raw is not None else None
         row = {
@@ -66,12 +68,10 @@ def collect_sample(
         append_moisture_row(home, row)
         if moisture in {"Dry", "Wet"}:
             refresh_calibration(home, read_moisture_rows(home))
+            fill_moisture_percents(home)
             updated = raw_to_percent(raw, load_calibration(home))
             if updated is not None:
                 percent = updated
-    else:
-        percent = None
-        raw = None
     return {
         "id": sample_id,
         "image": relative_image,

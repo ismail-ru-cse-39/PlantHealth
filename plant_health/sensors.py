@@ -23,18 +23,26 @@ def _average(read_once, samples: int = 8) -> float:
     return sum(values) / len(values)
 
 
-def _read_ads1115_once(bus_number: int = 1, address: int = 0x48) -> int:
+def _open_i2c(bus_number: int):
     try:
         from smbus2 import SMBus
     except Exception:
-        from smbus import SMBus
+        import smbus
 
+        SMBus = smbus.SMBus
+    return SMBus(bus_number)
+
+
+def _read_ads1115_once(bus_number: int = 1, address: int = 0x48) -> int:
     # Start one conversion on AIN0, ±4.096 V, 128 samples per second.
     config = 0xC383
-    with SMBus(bus_number) as bus:
+    bus = _open_i2c(bus_number)
+    try:
         bus.write_i2c_block_data(address, 0x01, [(config >> 8) & 0xFF, config & 0xFF])
         time.sleep(0.02)
         data = bus.read_i2c_block_data(address, 0x00, 2)
+    finally:
+        bus.close()
     value = (data[0] << 8) | data[1]
     if value & 0x8000:
         value -= 0x10000
@@ -100,20 +108,41 @@ def _to_rgb(array) -> Image.Image:
     return Image.fromarray(values[:, :, :3]).convert("RGB")
 
 
+def _capture_picamera() -> Image.Image:
+    import os
+    import tempfile
+
+    from picamera2 import Picamera2
+
+    camera = Picamera2()
+    fd, path = tempfile.mkstemp(suffix=".jpg")
+    os.close(fd)
+    try:
+        camera.configure(camera.create_still_configuration())
+        camera.start()
+        time.sleep(0.8)
+        camera.capture_file(path)
+        image = Image.open(path).convert("RGB")
+        image.load()
+        return image
+    finally:
+        try:
+            camera.stop()
+        except Exception:
+            pass
+        try:
+            camera.close()
+        except Exception:
+            pass
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+
 def capture_image() -> Image.Image:
     try:
-        from picamera2 import Picamera2
-
-        camera = Picamera2()
-        try:
-            camera.configure(camera.create_still_configuration(main={"size": (1280, 720), "format": "RGB888"}))
-            camera.start()
-            time.sleep(0.4)
-            frame = camera.capture_array()
-        finally:
-            camera.stop()
-            camera.close()
-        return _to_rgb(frame)
+        return _capture_picamera()
     except Exception as camera_error:
         try:
             import cv2
