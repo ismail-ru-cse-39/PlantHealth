@@ -62,6 +62,15 @@ From this directory:
 
 `./run.sh` creates `.venv` on the first run and installs torch, torchvision, Pillow, and numpy there. Raspberry Pi OS refuses those packages in the system Python. The virtual environment still sees Picamera2 and smbus installed with apt.
 
+The first run on the Pi can also be done with these four commands:
+
+```bash
+sudo apt install -y python3-venv python3-pip
+python3 -m venv --system-site-packages .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m plant_health live
+```
+
 ## Data contract
 
 Anyone reusing the code can add data by hand. The files must use these names.
