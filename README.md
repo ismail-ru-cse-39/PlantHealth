@@ -47,29 +47,88 @@ The cutoff is chosen on the validation photographs. It is the value from 0.50 to
 
 ## Commands
 
-From this directory:
+Run these from the project directory on the Raspberry Pi. `live` reads the camera and the PCF8591. `collect` stores one training sample. `train` and `test` read the `data` folder. Adding photographs or CSV rows does not require a code change.
+
+Update the program, turn on I2C, and install the packages:
 
 ```bash
-./run.sh live
-./run.sh collect --leaf Healthy --moisture Adequate
-./run.sh train
-./run.sh test
+git pull
+sudo apt install -y python3-venv python3-pip python3-picamera2 python3-smbus i2c-tools
+sudo raspi-config nonint do_i2c 0
+sudo reboot
 ```
 
-`live` is the run on the Raspberry Pi. It reads the camera and the moisture sensor. `live --once` prints one decision and stops.
-
-`collect` stores one training sample. The class names are the only arguments. `train` and `test` then read the `data` folder. Adding photographs or CSV rows does not require a code change.
-
-`./run.sh` creates `.venv` on the first run and installs torch, torchvision, Pillow, and numpy there. Raspberry Pi OS refuses those packages in the system Python. The virtual environment still sees Picamera2 and smbus installed with apt.
-
-The first run on the Pi can also be done with these four commands:
+After the reboot, confirm the converter and the camera:
 
 ```bash
-sudo apt install -y python3-venv python3-pip
+ls /dev/i2c-1
+i2cdetect -y 1
+rpicam-still -o test.jpg
+```
+
+`i2cdetect` should show `48`. Create the virtual environment and install the Python packages. Raspberry Pi OS refuses those packages in the system Python. `--system-site-packages` keeps Picamera2 and smbus visible.
+
+```bash
 python3 -m venv --system-site-packages .venv
 .venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python -m plant_health live
+.venv/bin/python -c "import smbus; print('smbus ok')"
 ```
+
+If that import says `No module named smbus`, remove the environment and create it again with the same two commands:
+
+```bash
+rm -rf .venv
+python3 -m venv --system-site-packages .venv
+.venv/bin/python -m pip install -r requirements.txt
+```
+
+Collect calibration readings first. Dry is the probe in air. Wet is the probe tip in water, with the electronics dry.
+
+```bash
+./run.sh collect --moisture Dry
+./run.sh collect --moisture Wet
+```
+
+Collect a leaf photograph and a moisture reading together. Repeat each line for several samples:
+
+```bash
+./run.sh collect --leaf Healthy --moisture Adequate
+./run.sh collect --leaf Damaged --moisture Dry
+./run.sh collect --leaf Wilting --moisture Dry
+./run.sh collect --leaf Yellowing --moisture Wet
+```
+
+The same collection through the virtual environment directly:
+
+```bash
+.venv/bin/python -m plant_health collect --moisture Dry
+.venv/bin/python -m plant_health collect --moisture Wet
+.venv/bin/python -m plant_health collect --leaf Healthy --moisture Adequate
+.venv/bin/python -m plant_health collect --leaf Damaged --moisture Dry
+.venv/bin/python -m plant_health collect --leaf Wilting --moisture Dry
+.venv/bin/python -m plant_health collect --leaf Yellowing --moisture Wet
+```
+
+Confirm the photographs, then train, test, and run live:
+
+```bash
+find data/leaf -type f -name '*.jpg'
+./run.sh train
+./run.sh test
+./run.sh live
+./run.sh live --once
+```
+
+The same three steps through the virtual environment:
+
+```bash
+.venv/bin/python -m plant_health train
+.venv/bin/python -m plant_health test
+.venv/bin/python -m plant_health live
+.venv/bin/python -m plant_health live --once
+```
+
+`./run.sh` creates `.venv` on the first run when torch, torchvision, Pillow, or numpy is missing, then runs the command. `live --once` prints one decision and stops.
 
 ## Data contract
 
@@ -173,9 +232,7 @@ The commands do not take a port number. They read fixed pins. The moisture board
 | PCF8591 SCL | Pi pin 5 (GPIO 3) |
 | Probe AOUT | PCF8591 AIN0 |
 
-Address pins tied to ground select address `0x48` on I2C bus 1. Leave AIN1, AIN2, and AIN3 empty. The PCF8591 pin marked AOUT is a DAC output. Do not connect the probe to that pin, and do not connect the probe’s digital pin.
-
-An ADS1115 is accepted on the same address only when its configuration register reads back as an ADS1115. A PCF8591 does not, so the program then reads AIN0 from the PCF8591. An MCP3008 is read only when neither I2C chip answers. It uses SPI bus 0, device CE0, and channel 0. Turn on SPI for that board.
+Address pins tied to ground select address `0x48` on I2C bus 1. Leave AIN1, AIN2, and AIN3 empty. The PCF8591 pin marked AOUT is a DAC output. Do not connect the probe to that pin, and do not connect the probe’s digital pin. The moisture reading uses this converter only.
 
 The camera uses the CSI socket, not those pins. Shut the Pi down, insert the ribbon with the metal contacts facing the contacts inside the socket, and boot again.
 
@@ -190,25 +247,13 @@ rpicam-still -o test.jpg
 
 `i2cdetect` should show `48`. `test.jpg` should be a normal colour photograph. The still is saved through the camera’s JPEG encoder so the training image keeps its colours.
 
-MCP3008 wiring, used only when the I2C chips do not answer:
-
-| MCP3008 | Pi pin |
-| --- | --- |
-| VDD and VREF | Pin 1 (3.3 V) |
-| AGND and DGND | Pin 6 (Ground) |
-| DIN | Pin 19 (MOSI) |
-| DOUT | Pin 21 (MISO) |
-| CLK | Pin 23 (SCLK) |
-| CS | Pin 24 (CE0) |
-| CH0 | Probe AOUT |
-
 ## Layout
 
 | Path | Role |
 | --- | --- |
 | `run.sh` | Creates `.venv`, installs torch there, then runs the command |
 | `plant_health/__main__.py` | `live`, `collect`, `train`, `test` |
-| `plant_health/sensors.py` | PCF8591 on I2C bus 1 address `0x48` input AIN0, after an ADS1115 config check, then MCP3008, then the camera |
+| `plant_health/sensors.py` | PCF8591 on I2C bus 1 address `0x48` input AIN0, then the camera |
 | `plant_health/collect.py` | Writes one photograph and one CSV row |
 | `plant_health/leaf_model.py` | MobileNetV2 training, cutoff, and prediction |
 | `plant_health/moisture_model.py` | Logistic regression and the 30/70 fallback |

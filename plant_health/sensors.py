@@ -33,28 +33,6 @@ def _open_i2c(bus_number: int):
     return SMBus(bus_number)
 
 
-def _read_ads1115_once(bus_number: int = 1, address: int = 0x48) -> int:
-    # Start one conversion on AIN0, ±4.096 V, 128 samples per second.
-    # A PCF8591 uses the same address, so the config register must match
-    # before this result is trusted.
-    config = 0xC383
-    bus = _open_i2c(bus_number)
-    try:
-        bus.write_i2c_block_data(address, 0x01, [(config >> 8) & 0xFF, config & 0xFF])
-        time.sleep(0.02)
-        check = bus.read_i2c_block_data(address, 0x01, 2)
-        seen = (check[0] << 8) | check[1]
-        if (seen & 0x7FFF) != (config & 0x7FFF):
-            raise OSError(f"address {address:#x} is not an ADS1115")
-        data = bus.read_i2c_block_data(address, 0x00, 2)
-    finally:
-        bus.close()
-    value = (data[0] << 8) | data[1]
-    if value & 0x8000:
-        value -= 0x10000
-    return value
-
-
 def _read_pcf8591_once(bus_number: int = 1, address: int = 0x48, channel: int = 0) -> int:
     # Four single-ended inputs, DAC off. The low two bits select AIN0–AIN3.
     # The first byte after a control write is the previous conversion.
@@ -70,19 +48,6 @@ def _read_pcf8591_once(bus_number: int = 1, address: int = 0x48, channel: int = 
     return int(value) & 0xFF
 
 
-def _read_mcp3008_once(channel: int = 0, bus: int = 0, device: int = 0) -> int:
-    import spidev
-
-    spi = spidev.SpiDev()
-    spi.open(bus, device)
-    spi.max_speed_hz = 1350000
-    try:
-        response = spi.xfer2([1, (8 + channel) << 4, 0])
-    finally:
-        spi.close()
-    return ((response[1] & 3) << 8) | response[2]
-
-
 def _environment() -> tuple[float | None, float | None]:
     try:
         from sense_hat import SenseHat
@@ -93,33 +58,15 @@ def _environment() -> tuple[float | None, float | None]:
 
 
 def read_moisture() -> MoistureReading:
-    errors = []
-    raw = None
-    source = ""
     try:
-        raw = _average(_read_ads1115_once)
-        source = "ADS1115"
+        raw = _average(_read_pcf8591_once)
     except Exception as exc:
-        errors.append(f"ADS1115: {exc}")
-    if raw is None:
-        try:
-            raw = _average(_read_pcf8591_once)
-            source = "PCF8591"
-        except Exception as exc:
-            errors.append(f"PCF8591: {exc}")
-    if raw is None:
-        try:
-            raw = _average(_read_mcp3008_once)
-            source = "MCP3008"
-        except Exception as exc:
-            errors.append(f"MCP3008: {exc}")
-    if raw is None:
-        detail = " ".join(errors)
         raise SensorError(
-            "The moisture sensor is not available. Connect a capacitive probe "
-            "through a PCF8591 or an ADS1115 on I2C, or an MCP3008 on SPI, and turn that bus on "
-            f"in Raspberry Pi settings. {detail}"
-        )
+            "The moisture sensor is not available. The probe connects to AIN0 on the PCF8591, "
+            "which is read at I2C address 0x48 on /dev/i2c-1. Turn on I2C in Raspberry Pi settings and reboot. "
+            f"PCF8591: {exc}"
+        ) from exc
+    source = "PCF8591"
     temp, humidity = _environment()
     return MoistureReading(raw=raw, air_temp_c=temp, air_humidity_pct=humidity, source=source)
 

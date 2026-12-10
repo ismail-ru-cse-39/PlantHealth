@@ -26,7 +26,7 @@ from plant_health.data_layout import (
 )
 from plant_health.decide import final_decision
 from plant_health.moisture_model import fit_moisture, predict_moisture
-from plant_health.sensors import SensorError, _read_ads1115_once, read_moisture
+from plant_health.sensors import SensorError, _read_pcf8591_once, read_moisture
 
 
 def _image(color=(10, 120, 10)):
@@ -160,107 +160,76 @@ class CornerTests(unittest.TestCase):
         test_project(self.home)
 
 
-class FakeBus:
-    def __init__(self, config_bytes, conversion_bytes):
-        self.config_bytes = config_bytes
-        self.conversion_bytes = conversion_bytes
+class PcfBus:
+    def __init__(self):
+        self.writes = []
+        self.reads = 0
         self.closed = False
 
-    def write_i2c_block_data(self, address, register, data):
-        self.address = address
-        self.register = register
-        self.data = data
+    def write_byte(self, address, value):
+        self.writes.append((address, value))
 
-    def read_i2c_block_data(self, address, register, length):
-        if register == 0x01:
-            return self.config_bytes
-        return self.conversion_bytes
+    def read_byte(self, address):
+        self.reads += 1
+        return 10 if self.reads == 1 else 140
 
     def close(self):
         self.closed = True
 
 
 class SensorSelectionTests(unittest.TestCase):
-    def test_pcf8591_response_is_not_accepted_as_ads1115(self):
-        bus = FakeBus([0x12, 0x34], [0x00, 0x64])
+    def test_pcf8591_reads_ain0_and_discards_the_first_byte(self):
+        bus = PcfBus()
         import plant_health.sensors as sensors
 
         original = sensors._open_i2c
         sensors._open_i2c = lambda bus_number: bus
         try:
-            with self.assertRaises(OSError):
-                _read_ads1115_once()
+            self.assertEqual(_read_pcf8591_once(), 140)
         finally:
             sensors._open_i2c = original
+        self.assertEqual(bus.writes, [(0x48, 0)])
+        self.assertEqual(bus.reads, 2)
         self.assertTrue(bus.closed)
 
-    def test_verified_ads1115_returns_signed_sample(self):
-        bus = FakeBus([0xC3, 0x83], [0xFF, 0x00])
-        import plant_health.sensors as sensors
-
-        original = sensors._open_i2c
-        sensors._open_i2c = lambda bus_number: bus
-        try:
-            self.assertEqual(_read_ads1115_once(), -256)
-        finally:
-            sensors._open_i2c = original
-
-    def test_pcf8591_is_read_when_ads1115_check_fails(self):
+    def test_moisture_read_uses_only_the_pcf8591(self):
         import plant_health.sensors as sensors
 
         calls = []
-
-        def ads():
-            calls.append("ADS1115")
-            raise OSError("address 0x48 is not an ADS1115")
 
         def pcf():
             calls.append("PCF8591")
             return 140
 
-        def mcp():
-            calls.append("MCP3008")
-            raise OSError("no SPI device")
-
-        originals = (sensors._read_ads1115_once, sensors._read_pcf8591_once, sensors._read_mcp3008_once, sensors._environment)
-        sensors._read_ads1115_once = ads
+        original_read = sensors._read_pcf8591_once
+        original_env = sensors._environment
         sensors._read_pcf8591_once = pcf
-        sensors._read_mcp3008_once = mcp
         sensors._environment = lambda: (None, None)
         try:
             reading = read_moisture()
         finally:
-            (
-                sensors._read_ads1115_once,
-                sensors._read_pcf8591_once,
-                sensors._read_mcp3008_once,
-                sensors._environment,
-            ) = originals
-        self.assertEqual(calls, ["ADS1115", *["PCF8591"] * 8])
+            sensors._read_pcf8591_once = original_read
+            sensors._environment = original_env
+        self.assertEqual(calls, ["PCF8591"] * 8)
         self.assertEqual(reading.source, "PCF8591")
         self.assertEqual(reading.raw, 140)
 
-    def test_missing_boards_name_all_three(self):
+    def test_missing_i2c_bus_names_the_pcf8591(self):
         import plant_health.sensors as sensors
 
-        def fail(name):
-            def _fail():
-                raise OSError(name)
-            return _fail
-
-        originals = (sensors._read_ads1115_once, sensors._read_pcf8591_once, sensors._read_mcp3008_once)
-        sensors._read_ads1115_once = fail("ads")
-        sensors._read_pcf8591_once = fail("pcf")
-        sensors._read_mcp3008_once = fail("mcp")
+        original = sensors._read_pcf8591_once
+        sensors._read_pcf8591_once = lambda: (_ for _ in ()).throw(
+            FileNotFoundError(2, "No such file or directory", "/dev/i2c-1")
+        )
         try:
             with self.assertRaises(SensorError) as caught:
                 read_moisture()
         finally:
-            sensors._read_ads1115_once, sensors._read_pcf8591_once, sensors._read_mcp3008_once = originals
+            sensors._read_pcf8591_once = original
         message = str(caught.exception)
         self.assertIn("PCF8591", message)
-        self.assertIn("ADS1115", message)
-        self.assertIn("MCP3008", message)
+        self.assertIn("/dev/i2c-1", message)
+        self.assertNotIn("MCP3008", message)
 
 
 if __name__ == "__main__":
