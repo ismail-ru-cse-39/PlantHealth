@@ -1,6 +1,21 @@
 #!/bin/sh
 cd "$(dirname "$0")" || exit 1
-if ! python3 -c "import torch, torchvision, PIL, numpy" >/dev/null 2>&1; then
-  python3 -m pip install --user -r requirements.txt || exit 1
+
+# Raspberry Pi OS marks the system Python as externally managed, so pip
+# cannot install torch there. A project virtual environment is allowed.
+# --system-site-packages keeps the apt packages Picamera2 and smbus visible.
+PY=".venv/bin/python"
+if [ ! -x "$PY" ]; then
+  if ! python3 -m venv --system-site-packages .venv; then
+    echo "Could not create .venv. On the Raspberry Pi run:"
+    echo "  sudo apt install -y python3-venv python3-pip"
+    exit 1
+  fi
 fi
-exec python3 -m plant_health "$@"
+
+if ! "$PY" -c "import torch, torchvision, PIL, numpy" >/dev/null 2>&1; then
+  echo "Installing torch, torchvision, Pillow, and numpy into .venv"
+  "$PY" -m pip install -r requirements.txt || exit 1
+fi
+
+exec "$PY" -m plant_health "$@"

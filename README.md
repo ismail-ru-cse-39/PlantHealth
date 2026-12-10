@@ -60,7 +60,7 @@ From this directory:
 
 `collect` stores one training sample. The class names are the only arguments. `train` and `test` then read the `data` folder. Adding photographs or CSV rows does not require a code change.
 
-Install the Python packages with `python3 -m pip install -r requirements.txt`. On the Pi, `./run.sh` installs them on the first run when torch, torchvision, Pillow, or numpy is missing.
+`./run.sh` creates `.venv` on the first run and installs torch, torchvision, Pillow, and numpy there. Raspberry Pi OS refuses those packages in the system Python. The virtual environment still sees Picamera2 and smbus installed with apt.
 
 ## Data contract
 
@@ -172,7 +172,7 @@ Turn on I2C, reboot, and check both devices before the first collection:
 
 ```bash
 sudo raspi-config
-sudo apt install -y python3-picamera2 python3-smbus i2c-tools
+sudo apt install -y python3-venv python3-pip python3-picamera2 python3-smbus i2c-tools
 i2cdetect -y 1
 rpicam-still -o test.jpg
 ```
@@ -195,7 +195,7 @@ An MCP3008 is read only when the ADS1115 is absent. It uses SPI bus 0, device CE
 
 | Path | Role |
 | --- | --- |
-| `run.sh` | Installs missing packages if needed, then runs the command |
+| `run.sh` | Creates `.venv`, installs torch there, then runs the command |
 | `plant_health/__main__.py` | `live`, `collect`, `train`, `test` |
 | `plant_health/sensors.py` | ADS1115 on I2C bus 1 address `0x48` input A0, then MCP3008, then the camera |
 | `plant_health/collect.py` | Writes one photograph and one CSV row |
