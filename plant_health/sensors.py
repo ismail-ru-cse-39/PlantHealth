@@ -49,12 +49,15 @@ def _read_pcf8591_once(bus_number: int = 1, address: int = 0x48, channel: int = 
 
 
 def _environment() -> tuple[float | None, float | None]:
+    # The Sense HAT package is often installed when the board is absent.
+    # A missing board must leave temperature and humidity empty.
     try:
         from sense_hat import SenseHat
+
+        hat = SenseHat()
+        return float(hat.get_temperature()), float(hat.get_humidity())
     except Exception:
         return None, None
-    hat = SenseHat()
-    return float(hat.get_temperature()), float(hat.get_humidity())
 
 
 def read_moisture() -> MoistureReading:

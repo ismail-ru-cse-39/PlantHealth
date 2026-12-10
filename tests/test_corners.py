@@ -214,6 +214,29 @@ class SensorSelectionTests(unittest.TestCase):
         self.assertEqual(reading.source, "PCF8591")
         self.assertEqual(reading.raw, 140)
 
+    def test_missing_sense_hat_leaves_temperature_empty(self):
+        import sys
+        import types
+
+        import plant_health.sensors as sensors
+
+        fake = types.ModuleType("sense_hat")
+
+        class SenseHat:
+            def __init__(self):
+                raise OSError("Cannot detect RPi-Sense FB device")
+
+        fake.SenseHat = SenseHat
+        previous = sys.modules.get("sense_hat")
+        sys.modules["sense_hat"] = fake
+        try:
+            self.assertEqual(sensors._environment(), (None, None))
+        finally:
+            if previous is None:
+                sys.modules.pop("sense_hat", None)
+            else:
+                sys.modules["sense_hat"] = previous
+
     def test_missing_i2c_bus_names_the_pcf8591(self):
         import plant_health.sensors as sensors
 
