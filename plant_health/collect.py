@@ -20,6 +20,10 @@ from .data_layout import (
 from .sensors import capture_image, read_moisture
 
 
+def _labelled(rows: list[dict[str, str]], name: str) -> bool:
+    return any((row.get("moisture_label") or "").strip().lower() == name and (row.get("moisture_raw") or "").strip() for row in rows)
+
+
 def collect_sample(
     home: Path,
     leaf_label: str | None = None,
@@ -67,7 +71,14 @@ def collect_sample(
         }
         append_moisture_row(home, row)
         if moisture in {"Dry", "Wet"}:
-            refresh_calibration(home, read_moisture_rows(home))
+            rows = read_moisture_rows(home)
+            calibration = refresh_calibration(home, rows)
+            both = _labelled(rows, "dry") and _labelled(rows, "wet")
+            if both and (calibration is None or abs(calibration["dry_raw"] - calibration["wet_raw"]) < 1e-6):
+                raise ValueError(
+                    "The Dry and Wet readings are the same, so the probe is not calibrated. "
+                    "Collect Dry in air and Wet with the probe tip in water."
+                )
             fill_moisture_percents(home)
             updated = raw_to_percent(raw, load_calibration(home))
             if updated is not None:

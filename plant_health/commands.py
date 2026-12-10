@@ -92,9 +92,8 @@ def test_project(home: Path | None = None) -> None:
             print(f"  {name} recall {recall:.3f}")
     fused_total = 0
     fused_correct = 0
-    from .data_layout import data_dir
+    from .data_layout import data_file, read_leaf_image
     from .leaf_model import load_leaf_model, predict_leaf
-    from PIL import Image
 
     paired = [sample for sample in heldout if sample["image"] and sample["leaf_label"]]
     if paired:
@@ -107,7 +106,11 @@ def test_project(home: Path | None = None) -> None:
         moisture_model = load_moisture_model(home)
         if model is not None:
             for sample in paired:
-                image = Image.open(data_dir(home) / sample["image"]).convert("RGB")
+                path = data_file(home, sample["image"])
+                if not path.is_file():
+                    print(f"Skipping {sample['image']}: photograph is missing.")
+                    continue
+                image = read_leaf_image(path)
                 leaf_class, probability, _ = predict_leaf(model, image)
                 moisture_class, _ = predict_moisture(
                     moisture_model,

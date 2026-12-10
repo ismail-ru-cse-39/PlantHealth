@@ -88,6 +88,7 @@ def predict_moisture(payload: dict, percent: float, delta: float = 0.0, air_temp
         return label, 1.0
     mean = np.asarray(payload["mean"], dtype=np.float64)
     std = np.asarray(payload["std"], dtype=np.float64)
+    std = np.where(np.abs(std) < 1e-6, 1.0, std)
     weights = np.asarray(payload["weights"], dtype=np.float64)
     bias = np.asarray(payload["bias"], dtype=np.float64)
     features = (np.asarray([percent, delta, air_temp_c, air_humidity_pct], dtype=np.float64) - mean) / std

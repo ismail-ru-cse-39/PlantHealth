@@ -17,7 +17,7 @@ from .config import (
     SEED,
     model_dir,
 )
-from .data_layout import data_dir
+from .data_layout import data_dir, read_leaf_image
 
 
 def checkpoint_path(home: Path) -> Path:
@@ -66,8 +66,7 @@ class LeafDataset(Dataset):
 
     def __getitem__(self, index):
         path, label = self.samples[index]
-        image = Image.open(path).convert("RGB")
-        return self.transform(image), label
+        return self.transform(read_leaf_image(path)), label
 
 
 def build_model(pretrained: bool) -> nn.Module:
@@ -194,8 +193,7 @@ def choose_healthy_threshold(model, samples: list[tuple[Path, int]]) -> float:
     probs = []
     model.eval()
     for path, label in samples:
-        image = Image.open(path).convert("RGB")
-        _, _, distribution = predict_leaf(model, image)
+        _, _, distribution = predict_leaf(model, read_leaf_image(path))
         truths.append(label)
         probs.append(distribution[healthy_index])
     best_threshold = HEALTHY_THRESHOLD_DEFAULT
@@ -232,6 +230,9 @@ def train_leaf(home: Path, epochs: int = 6, pretrained: bool = True) -> dict:
             "There are no training photographs. Put images in data/leaf/Healthy, "
             "data/leaf/Damaged, data/leaf/Wilting, or data/leaf/Yellowing, or run collect."
         )
+    for part in groups.values():
+        for path, _label in part:
+            read_leaf_image(path)
     model = build_model(pretrained=pretrained and not checkpoint_path(home).exists())
     if checkpoint_path(home).exists():
         previous, _ = load_leaf_model(home, use_device=torch.device("cpu"))
@@ -287,8 +288,7 @@ def score_leaf(home: Path, part: str = "test") -> dict:
     truth = []
     predicted = []
     for path, label in samples:
-        image = Image.open(path).convert("RGB")
-        guess, _, _ = predict_leaf(model, image)
+        guess, _, _ = predict_leaf(model, read_leaf_image(path))
         truth.append(label)
         predicted.append(index_of[guess])
     per_class = {}

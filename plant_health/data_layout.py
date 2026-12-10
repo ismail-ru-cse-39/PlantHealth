@@ -88,7 +88,7 @@ def write_moisture_rows(home: Path, rows: list[dict[str, str]]) -> None:
         writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS)
         writer.writeheader()
         for row in rows:
-            writer.writerow({key: row.get(key, "") for key in CSV_FIELDS})
+            writer.writerow({key: "" if row.get(key) is None else row.get(key, "") for key in CSV_FIELDS})
 
 
 def fill_moisture_percents(home: Path) -> None:
@@ -117,7 +117,7 @@ def append_moisture_row(home: Path, row: dict[str, str]) -> None:
     path = moisture_csv(home)
     with path.open("a", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS)
-        writer.writerow({key: row.get(key, "") for key in CSV_FIELDS})
+        writer.writerow({key: "" if row.get(key) is None else row.get(key, "") for key in CSV_FIELDS})
 
 
 def load_json(path: Path, default):
@@ -175,6 +175,40 @@ def row_identity(row: dict[str, str], index: int) -> str:
     return text or f"row-{index}"
 
 
+def indexed_row_ids(rows: list[dict[str, str]]) -> list[str]:
+    """Give every CSV row its own id. A repeated id keeps the first and suffixes the rest."""
+    seen: set[str] = set()
+    chosen: list[str] = []
+    for index, row in enumerate(rows, start=1):
+        base = row_identity(row, index)
+        candidate = base
+        while candidate in seen:
+            candidate = f"{base}-{index}"
+        seen.add(candidate)
+        chosen.append(candidate)
+    return chosen
+
+
+def read_leaf_image(path: Path):
+    from PIL import Image
+
+    try:
+        image = Image.open(path)
+        image = image.convert("RGB")
+        image.load()
+        return image
+    except Exception as exc:
+        raise ValueError(f"Cannot read photograph {path.name}: {exc}") from exc
+
+
+def data_file(home: Path, relative: str) -> Path:
+    root = data_dir(home).resolve()
+    path = (root / relative).resolve()
+    if path != root and root not in path.parents:
+        raise ValueError(f"Image path {relative!r} is outside the data folder.")
+    return path
+
+
 def update_split(home: Path) -> dict:
     """Keep earlier train, val, and test assignments. Only new files are split."""
     split = load_split(home)
@@ -186,8 +220,8 @@ def update_split(home: Path) -> dict:
         fresh = [path for path in paths if path not in split["leaf"]]
         split["leaf"].update(_assign(fresh, rng))
     plain: list[str] = []
-    for index, row in enumerate(read_moisture_rows(home), start=1):
-        row_id = row_identity(row, index)
+    moisture_rows = read_moisture_rows(home)
+    for row, row_id in zip(moisture_rows, indexed_row_ids(moisture_rows)):
         if row_id in split["moisture"]:
             continue
         image = (row.get("image") or "").strip()
@@ -222,11 +256,11 @@ def median(values: list[float]) -> float:
 
 
 def refresh_calibration(home: Path, rows: list[dict[str, str]]) -> dict | None:
-    dry = [_raw(row) for row in rows if (row.get("moisture_label") or "").lower() == "dry"]
-    wet = [_raw(row) for row in rows if (row.get("moisture_label") or "").lower() == "wet"]
+    dry = [_raw(row) for row in rows if (row.get("moisture_label") or "").strip().lower() == "dry"]
+    wet = [_raw(row) for row in rows if (row.get("moisture_label") or "").strip().lower() == "wet"]
     dry = [value for value in dry if value is not None]
     wet = [value for value in wet if value is not None]
-    if not dry or not wet:
+    if not dry or not wet or abs(median(dry) - median(wet)) < 1e-6:
         return load_calibration(home)
     calibration = {"dry_raw": median(dry), "wet_raw": median(wet)}
     save_calibration(home, calibration)
@@ -243,29 +277,34 @@ def raw_to_percent(raw: float, calibration: dict | None) -> float | None:
     return float(min(100.0, max(0.0, percent)))
 
 
-def _raw(row: dict[str, str]) -> float | None:
-    text = (row.get("moisture_raw") or "").strip()
-    if not text:
-        return None
-    return float(text)
-
-
-def _optional_float(text: str) -> float | None:
+def _number(text: str, label: str) -> float | None:
     text = (text or "").strip()
     if not text:
         return None
-    return float(text)
+    try:
+        return float(text)
+    except ValueError as exc:
+        raise ValueError(f"{label} value {text!r} is not a number.") from exc
+
+
+def _raw(row: dict[str, str]) -> float | None:
+    try:
+        return _number(row.get("moisture_raw") or "", "Moisture raw")
+    except ValueError as exc:
+        raise ValueError(f"{exc} Row {row.get('id') or ''}.") from exc
+
+
+def _optional_float(text: str) -> float | None:
+    return _number(text, "Moisture")
 
 
 def moisture_samples(home: Path, rows: list[dict[str, str]], calibration: dict | None):
     """Rows that have a moisture label, with percent recomputed from the latest calibration."""
     samples = []
-    ordered = sorted(
-        enumerate(rows, start=1),
-        key=lambda item: item[1].get("timestamp") or row_identity(item[1], item[0]),
-    )
+    paired = list(zip(indexed_row_ids(rows), rows))
+    ordered = sorted(paired, key=lambda item: (item[1].get("timestamp") or "") or item[0])
     previous_percent = None
-    for index, row in ordered:
+    for row_id, row in ordered:
         label_text = (row.get("moisture_label") or "").strip()
         raw = _raw(row)
         percent = raw_to_percent(raw, calibration) if raw is not None else None
@@ -278,7 +317,7 @@ def moisture_samples(home: Path, rows: list[dict[str, str]], calibration: dict |
             continue
         samples.append(
             {
-                "id": row_identity(row, index),
+                "id": row_id,
                 "image": row.get("image") or "",
                 "percent": percent,
                 "delta": delta,
