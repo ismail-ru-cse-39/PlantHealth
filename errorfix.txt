@@ -10,7 +10,7 @@ The failed attempt leaves a partial .venv and a pip cache. Remove those before t
 
     df -h / /tmp
     rm -rf .venv ~/.cache/pip
-    sudo apt clean
+    sudo apt-get clean
     df -h /
 
 The second df must show at least 3 GB available on /. Then install again:
