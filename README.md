@@ -203,21 +203,25 @@ The moisture model is `models/moisture_model.json`. It is a softmax logistic reg
 
 On the Pi the moisture reading is updated every 5 seconds. MobileNetV2 runs about every 10 minutes, and also as soon as the moisture class changes. Between those runs the screen keeps the last leaf result. Each cycle appends one row to `data/live/log.csv` and, when a new photograph is taken, saves it under `data/live/images/`.
 
-`live` requires the leaf checkpoint and a calibration file. Train on this PC with `./run.sh train`. That writes three files:
+The trained files, the leaf photographs, the moisture rows, and the split are in this repository. On the Pi, pull and score the held-out set. Do not train again.
+
+```bash
+git pull
+./run.sh test
+```
+
+`./run.sh test` scores the 420 held-out photographs and the held-out moisture rows. `./run.sh live --once` uses the camera and the PCF8591 with the same pulled model and prints Healthy or Not healthy.
+
+The files the Pi uses are:
 
 - `models/leaf_mobilenetv2.pt`
 - `models/moisture_model.json`
 - `data/moisture/calibration.json`
+- `data/moisture/readings.csv`
+- `data/split.json`
+- `data/leaf/<class>/*.jpg`
 
-Commit and push those three files. On the Pi, `git pull` brings the same files. Do not train again there. Then run `./run.sh live --once`.
-
-```bash
-git add models/leaf_mobilenetv2.pt models/moisture_model.json data/moisture/calibration.json
-git commit -m "Add the trained leaf and moisture models."
-git push
-```
-
-Collected photographs, the split file, and the live log stay out of Git. The three trained files above are the ones the Pi runs.
+New photographs taken on the Pi and the live log stay out of Git.
 
 ## Sensor wiring
 
