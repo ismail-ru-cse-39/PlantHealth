@@ -203,22 +203,21 @@ The moisture model is `models/moisture_model.json`. It is a softmax logistic reg
 
 On the Pi the moisture reading is updated every 5 seconds. MobileNetV2 runs about every 10 minutes, and also as soon as the moisture class changes. Between those runs the screen keeps the last leaf result. Each cycle appends one row to `data/live/log.csv` and, when a new photograph is taken, saves it under `data/live/images/`.
 
-`live` requires the leaf checkpoint and a calibration file. Copy these three files from the training machine onto the Pi, using the same paths:
+`live` requires the leaf checkpoint and a calibration file. Train on this PC with `./run.sh train`. That writes three files:
 
 - `models/leaf_mobilenetv2.pt`
 - `models/moisture_model.json`
 - `data/moisture/calibration.json`
 
-Training can be done in Colab. Upload this folder, including `data/leaf` and `data/moisture/readings.csv`. Run `./run.sh train` and `./run.sh test` there. Download the three files above. On the Pi, run `./run.sh live`. In Colab, download them with:
+Commit and push those three files. On the Pi, `git pull` brings the same files. Do not train again there. Then run `./run.sh live --once`.
 
-```python
-from google.colab import files
-files.download("models/leaf_mobilenetv2.pt")
-files.download("models/moisture_model.json")
-files.download("data/moisture/calibration.json")
+```bash
+git add models/leaf_mobilenetv2.pt models/moisture_model.json data/moisture/calibration.json
+git commit -m "Add the trained leaf and moisture models."
+git push
 ```
 
-Weights, calibration, collected photographs, the split file, and the live log are listed in `.gitignore`. The repository holds the program and the empty data layout, including the CSV header.
+Collected photographs, the split file, and the live log stay out of Git. The three trained files above are the ones the Pi runs.
 
 ## Sensor wiring
 

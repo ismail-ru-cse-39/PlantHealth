@@ -8,9 +8,9 @@ venv/
 
 models/*.pt
 models/*.pth
+!models/leaf_mobilenetv2.pt
 data/live/
 data/split.json
-data/moisture/calibration.json
 data/leaf/**/*.jpg
 data/leaf/**/*.jpeg
 data/leaf/**/*.png
