@@ -1,5 +1,20 @@
-qudrat@qudrat:~/PlantHealth $ sudo openssl x509 -in /root/plant-health-ca/ca.crt -noout -subject
-[sudo] password for qudrat: 
-subject=CN=PlantHealth Local CA
-qudrat@qudrat:~/PlantHealth $ sudo openssl x509 -in /tmp/decide.crt -noout -subject
-Could not open file or uri for loading certificate from /tmp/decide.crt: No such file or directory
+qudrat@qudrat:~/PlantHealth $ set -a
+. /etc/plant-health/decide.env
+set +a
+./run.sh decide
+ * Serving Flask app 'plant_health.dashboard'
+ * Debug mode: off
+2026-12-16 20:03:51,516 WARNING MQTT connection unavailable: [Errno 111] Connection refused
+2026-12-16 20:03:51,520 INFO WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:5000
+2026-12-16 20:03:51,520 INFO Press CTRL+C to quit
+2026-12-16 20:03:52,570 WARNING MQTT connection unavailable: [Errno 111] Connection refused
+2026-12-16 20:03:54,711 WARNING MQTT connection unavailable: [Errno 111] Connection refused
+2026-12-16 20:03:59,087 WARNING MQTT connection unavailable: [Errno 111] Connection refused
+2026-12-16 20:04:07,145 WARNING MQTT connection unavailable: [Errno 111] Connection refused
+2026-12-16 20:04:24,117 WARNING MQTT connection unavailable: [Errno 111] Connection refused
+2026-12-16 20:04:30,197 INFO 127.0.0.1 - - [16/Dec/2026 20:04:30] "GET / HTTP/1.1" 200 -
+2026-12-16 20:04:31,133 INFO 127.0.0.1 - - [16/Dec/2026 20:04:31] "GET /favicon.ico HTTP/1.1" 404 -
+2026-12-16 20:04:56,613 WARNING MQTT connection unavailable: [Errno 111] Connection refused
+2026-12-16 20:05:56,614 WARNING MQTT connection unavailable: [Errno 111] Connection refused
+2026-12-16 20:06:56,616 WARNING MQTT connection unavailable: [Errno 111] Connection refused
