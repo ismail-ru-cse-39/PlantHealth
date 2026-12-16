@@ -140,6 +140,16 @@ def _start_network_loop(client, host: str, port: int, stop: threading.Event, lin
         while not stop.is_set():
             try:
                 client.connect(host, port, keepalive=30)
+                connect_deadline = time.monotonic() + 10.0
+                while not stop.is_set() and not client.is_connected():
+                    result = client.loop(timeout=1.0)
+                    if result != 0:
+                        raise ConnectionError(f"MQTT network loop returned {result}.")
+                    if not client.is_connected() and time.monotonic() >= connect_deadline:
+                        raise ConnectionError("MQTT broker did not complete the connection handshake.")
+                if stop.is_set():
+                    break
+                attempts = 0
                 while not stop.is_set():
                     result = client.loop(timeout=1.0)
                     if result != 0 or not client.is_connected():
