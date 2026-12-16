@@ -55,3 +55,27 @@ set +a
 ./run.sh sense
 
 In /etc/plant-health/sense.env, PLANT_HEALTH_MQTT_HOST must be the DNS name in Pi B's broker certificate. PLANT_HEALTH_MQTT_PASSWORD must be the Mosquitto password for user sense. It is not the Linux login password.
+
+Step 3. Point qudrat at Pi B, then start sense
+
+The broker certificate name is qudrat. sense.env is correct when PLANT_HEALTH_MQTT_HOST=qudrat, PLANT_HEALTH_MQTT_USERNAME=sense, and the certificate paths are /etc/plant-health/certs/ca.crt, sense.crt, and sense.key.
+
+PLANT_HEALTH_MQTT_PASSWORD must be the password typed on Pi B for Mosquitto user sense. The example value sense123 works only if that is the password that was typed.
+
+On Pi A:
+
+getent hosts qudrat
+
+That must print 172.20.10.5 qudrat. If it prints nothing, run:
+
+echo "172.20.10.5 qudrat" | sudo tee -a /etc/hosts
+
+./run.sh does not read the env file by itself. Then:
+
+cd ~/PlantHealth
+set -a
+. /etc/plant-health/sense.env
+set +a
+./run.sh sense
+
+Start ./run.sh decide on Pi B first and leave it running.

@@ -68,3 +68,10 @@
 - **Files affected:** `solutionA.txt`.
 - **Limitations:** The live sense/decide run is not yet confirmed on the Pis.
 
+## 16 December 2026 — Pi A qudrat hosts step
+
+- **Tool:** Cursor.
+- **Prompt/export:** Cursor added step 3 to solutionA.txt.
+- **Files affected:** `solutionA.txt`.
+- **Limitations:** The live MQTT connection has not been confirmed.
+
