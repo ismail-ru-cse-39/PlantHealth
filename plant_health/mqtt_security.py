@@ -55,8 +55,15 @@ def validate_command(payload: str) -> dict:
     return command
 
 
+# Pi A publishes its own readings and may receive commands.
+# Pi B subscribes to those readings and publishes status and commands.
+# Photographs are not a topic. They stay on Pi B.
 MOSQUITTO_ACL_TEMPLATE = """\
-topic read plant/pi-a/#
-topic write plant/pi-b/status
+user pi-a
+topic write plant/pi-a/#
 topic read plant/pi-b/command
+
+user pi-b
+topic read plant/pi-a/#
+topic write plant/pi-b/#
 """

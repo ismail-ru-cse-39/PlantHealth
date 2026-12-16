@@ -15,3 +15,11 @@
 - **Files affected:** `PROJECT_PLAN.md`, `docs/ai_use.md`.
 - **How checked:** Leaf figures were taken from a fresh `plant_health test` on 16 December 2026: 420 photographs, accuracy 0.948, macro F1 0.948, cutoff 0.50. Moisture accuracy 0.926 on 2,313 rows. The label bands and calibration endpoints 18 and 73 were read from the training table and `data/moisture/calibration.json`. No checklist item was marked `[x]`.
 - **Limitations:** No new Raspberry Pi run was made for this edit.
+
+## 16 December 2026, two-Pi code
+
+- **Tool:** Cursor, generative model.
+- **Prompt/export:** Change the code so Pi A publishes probe readings and Pi B decides, matching `PROJECT_PLAN.md`.
+- **Files affected:** `plant_health/sense.py`, `plant_health/live.py`, `plant_health/mqtt_link.py`, `plant_health/mqtt_security.py`, `plant_health/dashboard.py`, `plant_health/sensors.py`, `plant_health/moisture_model.py`, `plant_health/data_layout.py`, `plant_health/__main__.py`, `tests/test_pipeline.py`, `README.md`, `PROJECT_PLAN.md`, `docs/ai_use.md`.
+- **How checked:** Unit tests for the topic rights, the two published topics, a buffered message staying stale, and a failed camera keeping a fresh leaf. The leaf checkpoint and its 0.948 score were not retrained.
+- **Limitations:** No broker, certificates, Sense HAT, camera, or second Pi was used. Checklist items stay `[~]` or `[ ]`.

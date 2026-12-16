@@ -218,7 +218,21 @@ git pull
 ./run.sh test
 ```
 
-`./run.sh test` scores the 420 held-out photographs and the held-out moisture rows. `./run.sh live --once` uses the camera and the PCF8591 with the same pulled model and prints Healthy or Not healthy.
+`./run.sh test` scores the 420 held-out photographs and the held-out moisture rows.
+
+On two Raspberry Pis, Pi A only reads the probe and Pi B decides. The photograph stays on Pi B.
+
+```bash
+# Pi A
+./run.sh sense
+
+# Pi B, after the leaf model is present
+./run.sh decide
+```
+
+`sense` publishes `plant/pi-a/telemetry/raw` at QoS 0 and `plant/pi-a/telemetry/features` at QoS 1. `decide` subscribes to those topics, reads the local camera, and prints `HEALTHY`, `NEEDS_ATTENTION`, or `UNKNOWN`. A broker outage keeps up to 100 messages on Pi A. A replayed message is marked `buffered` and is not used as a fresh reading. Set `PLANT_HEALTH_MQTT_CA`, `PLANT_HEALTH_MQTT_CERT`, and `PLANT_HEALTH_MQTT_KEY` for mutual TLS. The topic rights are in `plant_health/mqtt_security.py`.
+
+`./run.sh live --once` is the one-computer check: this machine reads the probe and the camera and uses the same state rule.
 
 The files the Pi uses are:
 

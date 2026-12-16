@@ -21,7 +21,10 @@ from plant_health.data_layout import (
     update_split,
 )
 from plant_health.decide import StateEngine, final_decision
-from plant_health.live import run_live
+from plant_health.live import fresh_moisture, retain_leaf, run_live
+from plant_health.mqtt_link import MemoryBroker
+from plant_health.mqtt_security import MOSQUITTO_ACL_TEMPLATE
+from plant_health.sense import run_sense
 from plant_health.moisture_model import fit_moisture, predict_moisture
 from plant_health.mqtt_link import MQTTLink
 from plant_health.mqtt_security import validate_command, validate_mqtt_credentials
@@ -68,6 +71,47 @@ class MQTTLinkTests(unittest.TestCase):
             validate_command(json.dumps({"state": "EXIT", "duration_seconds": 30}))
         command = validate_command(json.dumps({"state": "HEALTHY", "duration_seconds": 30}))
         self.assertEqual(command["state"], "HEALTHY")
+
+    def test_acl_gives_each_pi_its_own_topics(self):
+        self.assertIn("user pi-a", MOSQUITTO_ACL_TEMPLATE)
+        self.assertIn("topic write plant/pi-a/#", MOSQUITTO_ACL_TEMPLATE)
+        self.assertIn("user pi-b", MOSQUITTO_ACL_TEMPLATE)
+        self.assertIn("topic read plant/pi-a/#", MOSQUITTO_ACL_TEMPLATE)
+        self.assertIn("topic write plant/pi-b/#", MOSQUITTO_ACL_TEMPLATE)
+
+    def test_pi_a_publishes_raw_and_features_for_pi_b(self):
+        broker = MemoryBroker()
+        seen = []
+        broker.subscribe("plant/pi-a/#", lambda topic, payload, qos: seen.append((topic, payload, qos)))
+        with tempfile.TemporaryDirectory() as directory:
+            run_sense(
+                Path(directory),
+                once=True,
+                link=broker,
+                reader=lambda: MoistureReading(raw=100, air_temp_c=None, air_humidity_pct=None),
+                pause=lambda _seconds: None,
+            )
+        topics = {item[0]: item for item in seen}
+        self.assertEqual(topics["plant/pi-a/telemetry/raw"][2], 0)
+        self.assertEqual(topics["plant/pi-a/telemetry/features"][2], 1)
+        self.assertIsNone(topics["plant/pi-a/telemetry/features"][1]["air_temp_c"])
+        self.assertIn("MISSING_TEMPERATURE", topics["plant/pi-a/telemetry/features"][1]["quality_flags"])
+        self.assertNotIn("image", topics["plant/pi-a/telemetry/features"][1])
+
+    def test_replayed_moisture_is_not_fresh_and_a_failed_camera_keeps_the_leaf(self):
+        raw, percent, _delta, _temp, _humid, timestamp = fresh_moisture(
+            {"moisture_raw": 40, "timestamp": 10, "buffered": True, "moisture_pct": 50, "air_temp_c": None},
+            None,
+            None,
+        )
+        self.assertEqual(raw, 40)
+        self.assertIsNone(timestamp)
+        self.assertEqual(percent, 50)
+        kept, kept_at = retain_leaf(("Healthy", 0.91), 100, 110, True, 660)
+        self.assertEqual(kept, ("Healthy", 0.91))
+        self.assertEqual(kept_at, 100)
+        dropped, _dropped_at = retain_leaf(("Healthy", 0.91), 100, 800, True, 660)
+        self.assertIsNone(dropped)
 
 
 class DecisionTests(unittest.TestCase):

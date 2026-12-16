@@ -7,12 +7,18 @@ from .collect import collect_sample
 from .commands import test_project, train_project
 from .config import project_home
 from .data_layout import ensure_layout
-from .live import run_live
+from .live import run_decide, run_live
+from .sense import run_sense
+from .sensors import read_moisture
 
 USAGE = """
 Plant health on the Raspberry Pi. You only run these commands.
 
-Final test. The camera and the moisture sensor are read for you:
+Two Raspberry Pis. Pi A reads the probe and publishes it. Pi B reads the camera and decides:
+  ./run.sh sense
+  ./run.sh decide
+
+One computer that has both sensors, using the same decision rule:
   ./run.sh live
 
 Collect training data from the sensors. The class is the only thing you type:
@@ -40,8 +46,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="plant_health", description="Plant health from a leaf image and soil moisture.")
     sub = parser.add_subparsers(dest="command")
 
-    live = sub.add_parser("live", help="Read the camera and moisture sensor and print Healthy or Not healthy.")
+    live = sub.add_parser("live", help="Read both sensors on this computer and print the plant state.")
     live.add_argument("--once", action="store_true", help="Print one decision and stop.")
+    sense = sub.add_parser("sense", help="Pi A: read the probe and publish it to Pi B.")
+    sense.add_argument("--once", action="store_true")
+    decide = sub.add_parser("decide", help="Pi B: read the camera, receive Pi A, and decide.")
+    decide.add_argument("--once", action="store_true")
 
     collect = sub.add_parser("collect", help="Store one camera frame, one moisture reading, or both.")
     collect.add_argument("--leaf", default="", help="Damaged, Healthy, Wilting, or Yellowing.")
@@ -63,7 +73,11 @@ def main(argv: list[str] | None = None) -> int:
     ensure_layout(home)
     try:
         if args.command == "live":
-            run_live(home, once=args.once)
+            run_live(home, once=args.once, reader=read_moisture)
+        elif args.command == "sense":
+            run_sense(home, once=args.once)
+        elif args.command == "decide":
+            run_decide(home, once=args.once)
         elif args.command == "collect":
             saved = collect_sample(home, leaf_label=args.leaf or None, moisture_label=args.moisture or None)
             print(f"Saved {saved['id']}")

@@ -146,7 +146,7 @@ All ten are mandatory, and both students must contribute to every one. Evidence 
 - [~] QoS settings
 - [~] In-memory buffer, maximum 100 messages
 - [~] Reconnect with exponential back-off (suggest 1 s to 60 s with jitter)
-- [ ] Visible offline indicator
+- [~] Visible offline indicator (Pi A shows O on the LED and publishes `online: false`; not yet photographed on the hardware)
 - [ ] MQTT justified against HTTP or CoAP
 
 ### R5 Context awareness
@@ -169,8 +169,8 @@ All ten are mandatory, and both students must contribute to every one. Evidence 
 
 ### R7 Interface
 - [~] Flask dashboard: readings with units, data age, prediction, state, device status
-- [ ] LED matrix feedback
-- [ ] Joystick control with keyboard equivalents on the dashboard
+- [~] LED matrix feedback (code sets green, red, and blue; not yet seen on a Sense HAT)
+- [~] Joystick control with keyboard equivalents on the dashboard (up, down, and middle; the dashboard posts to the same state engine when `decide` starts it)
 - [ ] State recognition accuracy tested and reported
 - [ ] Override success rate tested and reported
 
@@ -178,7 +178,7 @@ All ten are mandatory, and both students must contribute to every one. Evidence 
 - [~] Unique credentials per device
 - [~] Mutual TLS with certificate verification
 - [ ] Anonymous access disabled
-- [ ] Least-privilege topic ACLs
+- [~] Least-privilege topic ACLs (template in `mqtt_security.py`; the Pi broker has not loaded it)
 - [ ] Secrets in environment variables or an untracked config file
 - [ ] Rejection tested: unauthorised client
 - [ ] Rejection tested: invalid certificate
@@ -268,15 +268,15 @@ Count only `[x]` as complete. Item counts show remaining work, not marks.
 | R1 | 0 | 4 | 5 |
 | R2 | 0 | 2 | 5 |
 | R3 | 0 | 4 | 5 |
-| R4 | 0 | 4 | 6 |
+| R4 | 0 | 5 | 6 |
 | R5 | 0 | 4 | 5 |
 | R6 | 0 | 1 | 7 |
-| R7 | 0 | 1 | 5 |
-| R8 | 0 | 3 | 8 |
+| R7 | 0 | 3 | 5 |
+| R8 | 0 | 4 | 8 |
 | R9 | 0 | 0 | 6 |
 | R10 | 0 | 0 | 4 |
 | Deliverables | 0 | 1 | 19 |
-| **All** | **0** | **24** | **75** |
+| **All** | **0** | **28** | **75** |
 
 **Verified completion: 0%**
 
@@ -308,3 +308,4 @@ Count only `[x]` as complete. Item counts show remaining work, not marks.
 | 16 Dec 2026 | First version, from the brief, the current README and team answers. Drafted with generative AI (Claude): add to `docs/ai_use.md`. Code not yet inspected. |
 | 16 Dec 2026 | Added state engine, CSV quality metadata, MQTT buffering/backoff and security validation, plus a Flask status/override dashboard. Added 21-test unit coverage. No hardware evidence collected. |
 | 16 Dec 2026 | Ismail branch. Filled the measured leaf score, the names and IDs, and the moisture-table source. Corrected the hardware row: the camera and probe are not confirmed. Recorded that the moisture score relearns the public bands and that endpoints 18 and 73 are table medians. No checklist item moved to `[x]`. Drafted with generative AI (Cursor): see `docs/ai_use.md`. |
+| 16 Dec 2026 | Code now matches the two-Pi flow. `sense` on Pi A publishes raw and features. `decide` on Pi B reads the camera and is the only state engine. A camera error keeps a leaf result for 11 minutes. Missing weather is no longer written as 0. Replayed MQTT messages are not fresh. No item marked `[x]`: this has not been run on the two Pis. |

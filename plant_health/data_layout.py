@@ -310,7 +310,9 @@ def _raw(row: dict[str, str]) -> float | None:
 
 
 def _optional_float(text: str) -> float | None:
-    return _number(text, "Moisture")
+    if not str(text).strip():
+        return None
+    return _number(text, "Optional")
 
 
 def moisture_samples(home: Path, rows: list[dict[str, str]], calibration: dict | None):
@@ -336,8 +338,8 @@ def moisture_samples(home: Path, rows: list[dict[str, str]], calibration: dict |
                 "image": row.get("image") or "",
                 "percent": percent,
                 "delta": delta,
-                "air_temp_c": _optional_float(row.get("air_temp_c") or "") or 0.0,
-                "air_humidity_pct": _optional_float(row.get("air_humidity_pct") or "") or 0.0,
+                "air_temp_c": _optional_float(row.get("air_temp_c") or ""),
+                "air_humidity_pct": _optional_float(row.get("air_humidity_pct") or ""),
                 "label": canonical_moisture(label_text),
                 "leaf_label": canonical_leaf(row["leaf_label"]) if (row.get("leaf_label") or "").strip() else "",
             }

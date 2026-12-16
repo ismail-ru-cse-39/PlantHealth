@@ -60,6 +60,49 @@ def _environment() -> tuple[float | None, float | None]:
         return None, None
 
 
+LED_COLOURS = {
+    "HEALTHY": (0, 80, 0),
+    "NEEDS_ATTENTION": (80, 0, 0),
+    "UNKNOWN": (0, 0, 80),
+    "OFFLINE": (80, 80, 0),
+}
+
+
+def show_led(name: str) -> None:
+    try:
+        from sense_hat import SenseHat
+
+        colour = LED_COLOURS.get(name, LED_COLOURS["UNKNOWN"])
+        SenseHat().clear(colour)
+    except Exception:
+        return
+
+
+def show_letter(letter: str) -> None:
+    try:
+        from sense_hat import SenseHat
+
+        SenseHat().show_letter((letter or "?")[:1].upper())
+    except Exception:
+        return
+
+
+def read_joystick() -> str | None:
+    directions = {"up": "HEALTHY", "down": "NEEDS_ATTENTION", "middle": "UNKNOWN"}
+    try:
+        from sense_hat import SenseHat
+
+        for event in SenseHat().stick.get_events():
+            if event.action != "pressed":
+                continue
+            state = directions.get(event.direction)
+            if state:
+                return state
+    except Exception:
+        return None
+    return None
+
+
 def read_moisture() -> MoistureReading:
     try:
         raw = _average(_read_pcf8591_once)

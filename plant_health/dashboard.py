@@ -11,9 +11,9 @@ from .decide import StateEngine
 from .mqtt_security import validate_command
 
 
-def create_app(home: Path) -> Flask:
+def create_app(home: Path, engine: StateEngine | None = None) -> Flask:
     app = Flask(__name__)
-    engine = StateEngine()
+    engine = engine or StateEngine()
 
     def live_row() -> dict:
         path = data_dir(home) / "live" / "log.csv"

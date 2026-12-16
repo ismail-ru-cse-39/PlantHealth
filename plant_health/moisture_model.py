@@ -13,12 +13,21 @@ def model_path(home: Path) -> Path:
 
 
 def _features(sample: dict) -> list[float]:
-    return [
-        float(sample["percent"]),
-        float(sample["delta"]),
-        float(sample["air_temp_c"]),
-        float(sample["air_humidity_pct"]),
-    ]
+    return _fit_matrix([sample])[0].tolist()
+
+
+def _fit_matrix(samples: list[dict]):
+    columns = []
+    for key in ("percent", "delta", "air_temp_c", "air_humidity_pct"):
+        values = []
+        for sample in samples:
+            value = sample.get(key)
+            values.append(np.nan if value is None or value == "" else float(value))
+        column = np.asarray(values, dtype=np.float64)
+        observed = column[~np.isnan(column)]
+        fill = float(observed.mean()) if len(observed) else 0.0
+        columns.append(np.where(np.isnan(column), fill, column))
+    return np.column_stack(columns)
 
 
 def fit_moisture(samples: list[dict]) -> dict:
@@ -32,7 +41,7 @@ def fit_moisture(samples: list[dict]) -> dict:
             "wet_above": 70.0,
         }
     class_index = {label: index for index, label in enumerate(present)}
-    features = np.asarray([_features(sample) for sample in labelled], dtype=np.float64)
+    features = _fit_matrix(labelled)
     mean = features.mean(axis=0)
     std = features.std(axis=0)
     std[std < 1e-6] = 1.0
@@ -75,7 +84,13 @@ def load_moisture_model(home: Path) -> dict:
     return payload
 
 
-def predict_moisture(payload: dict, percent: float, delta: float = 0.0, air_temp_c: float = 0.0, air_humidity_pct: float = 0.0):
+def predict_moisture(
+    payload: dict,
+    percent: float,
+    delta: float = 0.0,
+    air_temp_c: float | None = None,
+    air_humidity_pct: float | None = None,
+):
     if payload.get("kind") != "logistic":
         dry_below = float(payload.get("dry_below", 30.0))
         wet_above = float(payload.get("wet_above", 70.0))
@@ -91,7 +106,10 @@ def predict_moisture(payload: dict, percent: float, delta: float = 0.0, air_temp
     std = np.where(np.abs(std) < 1e-6, 1.0, std)
     weights = np.asarray(payload["weights"], dtype=np.float64)
     bias = np.asarray(payload["bias"], dtype=np.float64)
-    features = (np.asarray([percent, delta, air_temp_c, air_humidity_pct], dtype=np.float64) - mean) / std
+    # A missing weather reading uses the training mean, so it is not stored as 0 °C or 0 % humidity.
+    temperature = float(mean[2] if air_temp_c is None else air_temp_c)
+    humidity = float(mean[3] if air_humidity_pct is None else air_humidity_pct)
+    features = (np.asarray([percent, delta, temperature, humidity], dtype=np.float64) - mean) / std
     logits = weights @ features + bias
     logits -= logits.max()
     exp_scores = np.exp(logits)
