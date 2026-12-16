@@ -114,13 +114,13 @@ Keep `data/moisture/calibration.json` identical on both nodes. The trained model
 
 ## 3. Provision TLS certificates and configure Mosquitto
 
-Use the team's approved CA to sign the CSRs below. Generate each private key on the Pi that will use it; transfer only the CSR to the CA team. Never transfer or commit a private key. Ask the CA team for a broker certificate with `serverAuth` and the requested DNS SAN, plus client certificates with `clientAuth`. If the CA uses an intermediate, install the CA-provided trust bundle and include the required intermediate chain with the broker certificate.
+For a quick private-LAN setup, Pi B creates a small local CA and signs the broker and client certificates. This is self-managed TLS, not an organization-approved CA; use it only if that is acceptable for your project. Keep the CA private key on Pi B, root-only, and out of the repository. Generate client private keys on their respective Pis; only the Pi A CSR and the public CA/certificates are transferred.
 
-### Pi B — broker and decide client certificates (do this first)
+### Pi B — local CA, broker, and decide certificates (do this first)
 
-Replace `pi-b.local` with Pi B's stable DNS hostname. Use this same name in `PLANT_HEALTH_MQTT_HOST` on both Pis.
+Replace `pi-b.local` with Pi B's stable DNS hostname. Use exactly this name for `PLANT_HEALTH_MQTT_HOST` on both Pis.
 
-Run these commands on Pi B as the account that will run `./run.sh decide`:
+Run on Pi B as the account that will run `./run.sh decide`:
 
 ```bash
 sudo apt update
@@ -130,15 +130,32 @@ BROKER_DNS=pi-b.local
 RUNTIME_USER="$(id -un)"
 RUNTIME_GROUP="$(id -gn)"
 
+sudo install -d -o root -g root -m 700 /root/plant-health-ca
+sudo sh -c 'umask 077; openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out /root/plant-health-ca/ca.key'
+sudo openssl req -x509 -new \
+  -key /root/plant-health-ca/ca.key \
+  -sha256 -days 3650 \
+  -out /root/plant-health-ca/ca.crt \
+  -subj "/CN=PlantHealth Local CA" \
+  -addext "basicConstraints=critical,CA:TRUE" \
+  -addext "keyUsage=critical,keyCertSign,cRLSign"
+
 sudo install -d -o root -g mosquitto -m 750 /etc/mosquitto/certs
 sudo install -d -o "$RUNTIME_USER" -g "$RUNTIME_GROUP" -m 700 /etc/plant-health/certs
-
 sudo sh -c 'umask 077; openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out /etc/mosquitto/certs/broker.key'
 sudo openssl req -new \
   -key /etc/mosquitto/certs/broker.key \
   -out /tmp/broker.csr \
   -subj "/CN=$BROKER_DNS" \
-  -addext "subjectAltName=DNS:$BROKER_DNS"
+  -addext "subjectAltName=DNS:$BROKER_DNS" \
+  -addext "extendedKeyUsage=serverAuth"
+sudo openssl x509 -req \
+  -in /tmp/broker.csr \
+  -CA /root/plant-health-ca/ca.crt \
+  -CAkey /root/plant-health-ca/ca.key \
+  -CAcreateserial \
+  -out /tmp/broker.crt \
+  -days 825 -sha256 -copy_extensions copy
 
 umask 077
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 \
@@ -146,32 +163,25 @@ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 \
 openssl req -new \
   -key /etc/plant-health/certs/decide.key \
   -out /tmp/decide.csr \
-  -subj "/CN=decide"
-```
+  -subj "/CN=decide" \
+  -addext "extendedKeyUsage=clientAuth"
+sudo openssl x509 -req \
+  -in /tmp/decide.csr \
+  -CA /root/plant-health-ca/ca.crt \
+  -CAkey /root/plant-health-ca/ca.key \
+  -CAcreateserial \
+  -out /tmp/decide.crt \
+  -days 825 -sha256 -copy_extensions copy
 
-Send `/tmp/broker.csr` and `/tmp/decide.csr` to the CA team through its approved process. Request a broker certificate whose DNS SAN is exactly `$BROKER_DNS` and whose EKU is `serverAuth`; request a client certificate for `decide` with EKU `clientAuth`. Have the CA return the public certificates and its CA trust bundle. Stage the returned files as `/tmp/broker.crt`, `/tmp/decide.crt`, and `/tmp/plant-health-ca.crt`, then install them:
-
-```bash
-sudo install -o root -g mosquitto -m 644 /tmp/plant-health-ca.crt /etc/mosquitto/certs/ca.crt
+sudo install -o root -g mosquitto -m 644 /root/plant-health-ca/ca.crt /etc/mosquitto/certs/ca.crt
 sudo install -o root -g mosquitto -m 644 /tmp/broker.crt /etc/mosquitto/certs/broker.crt
 sudo chown root:mosquitto /etc/mosquitto/certs/broker.key
 sudo chmod 640 /etc/mosquitto/certs/broker.key
-
-RUNTIME_USER="$(id -un)"
-RUNTIME_GROUP="$(id -gn)"
-install -o "$RUNTIME_USER" -g "$RUNTIME_GROUP" -m 644 \
-  /tmp/plant-health-ca.crt /etc/plant-health/certs/ca.crt
-install -o "$RUNTIME_USER" -g "$RUNTIME_GROUP" -m 644 \
-  /tmp/decide.crt /etc/plant-health/certs/decide.crt
+sudo install -o "$RUNTIME_USER" -g "$RUNTIME_GROUP" -m 644 /root/plant-health-ca/ca.crt /etc/plant-health/certs/ca.crt
+install -o "$RUNTIME_USER" -g "$RUNTIME_GROUP" -m 644 /tmp/decide.crt /etc/plant-health/certs/decide.crt
 chmod 600 /etc/plant-health/certs/decide.key
-```
 
-Check the broker name, certificate usages, and trust chain:
-
-```bash
-BROKER_DNS=pi-b.local
 openssl x509 -in /etc/mosquitto/certs/broker.crt -noout -checkhost "$BROKER_DNS"
-openssl x509 -in /etc/mosquitto/certs/broker.crt -noout -ext subjectAltName -ext extendedKeyUsage
 openssl verify -purpose sslserver \
   -CAfile /etc/mosquitto/certs/ca.crt /etc/mosquitto/certs/broker.crt
 openssl verify -purpose sslclient \
@@ -180,7 +190,7 @@ openssl verify -purpose sslclient \
 
 ### Pi A — sense client certificate
 
-Run these commands on Pi A as the account that will run `./run.sh sense`:
+Run on Pi A as the account that will run `./run.sh sense`. Replace `pi` and `pi-b.local` in the transfer variables with the actual Pi B SSH username and hostname.
 
 ```bash
 RUNTIME_USER="$(id -un)"
@@ -193,10 +203,32 @@ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 \
 openssl req -new \
   -key /etc/plant-health/certs/sense.key \
   -out /tmp/sense.csr \
-  -subj "/CN=sense"
+  -subj "/CN=sense" \
+  -addext "extendedKeyUsage=clientAuth"
+
+PI_B_USER=pi
+PI_B_HOST=pi-b.local
+scp /tmp/sense.csr "$PI_B_USER@$PI_B_HOST:/tmp/sense.csr"
 ```
 
-Send `/tmp/sense.csr` to the CA team and request a `sense` client certificate with EKU `clientAuth`. Stage the returned files as `/tmp/sense.crt` and `/tmp/plant-health-ca.crt`, then install and verify them:
+After Pi B receives `/tmp/sense.csr`, run these commands on Pi B. Then replace `pi` and `pi-a.local` with Pi A's SSH username and hostname to send back only the public certificate and CA certificate:
+
+```bash
+sudo openssl x509 -req \
+  -in /tmp/sense.csr \
+  -CA /root/plant-health-ca/ca.crt \
+  -CAkey /root/plant-health-ca/ca.key \
+  -CAcreateserial \
+  -out /tmp/sense.crt \
+  -days 825 -sha256 -copy_extensions copy
+sudo install -m 644 /root/plant-health-ca/ca.crt /tmp/plant-health-ca.crt
+
+PI_A_USER=pi
+PI_A_HOST=pi-a.local
+scp /tmp/sense.crt /tmp/plant-health-ca.crt "$PI_A_USER@$PI_A_HOST:/tmp/"
+```
+
+After Pi A receives the two files, install and verify them:
 
 ```bash
 RUNTIME_USER="$(id -un)"
@@ -210,7 +242,7 @@ openssl verify -purpose sslclient \
   -CAfile /etc/plant-health/certs/ca.crt /etc/plant-health/certs/sense.crt
 ```
 
-After both sections are complete, the required paths are `/etc/mosquitto/certs/{ca.crt,broker.crt,broker.key}` on Pi B and `/etc/plant-health/certs/{ca.crt,sense.crt,sense.key}` on Pi A, plus `/etc/plant-health/certs/{ca.crt,decide.crt,decide.key}` on Pi B.
+The private keys stay on their respective Pis. The CA private key stays at `/root/plant-health-ca/ca.key` on Pi B; never copy it to Pi A or the repository. Required application paths are `/etc/mosquitto/certs/{ca.crt,broker.crt,broker.key}` on Pi B, `/etc/plant-health/certs/{ca.crt,decide.crt,decide.key}` on Pi B, and `/etc/plant-health/certs/{ca.crt,sense.crt,sense.key}` on Pi A.
 
 ### Configure Mosquitto on Pi B
 

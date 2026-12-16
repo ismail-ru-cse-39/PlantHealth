@@ -33,6 +33,6 @@
 ## 16 December 2026 — CA certificate deployment steps
 
 - **Tool:** GitHub Copilot CLI.
-- **Prompt/export:** Document exact Pi B-first and Pi A-second commands for requesting and installing the broker and client certificates.
+- **Prompt/export:** Document a quick, self-managed local CA workflow for the private two-Pi deployment, with Pi B first and Pi A second.
 - **Files affected:** `docs/deployment.md`.
-- **How checked:** Reviewed command ordering, certificate paths, and file permissions against the Mosquitto example and runtime configuration; `git diff --check` passed. Commands still require the team's CA and physical Pi verification.
+- **How checked:** Reviewed command ordering, certificate paths, and file permissions against the Mosquitto example and runtime configuration; `git diff --check` passed. Certificate commands still need to be run on the physical Pis.
