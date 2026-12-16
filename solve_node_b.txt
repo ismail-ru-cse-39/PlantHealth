@@ -1,0 +1,16 @@
+grep -E '^PLANT_HEALTH_MQTT_(CA|CERT|KEY)=' /etc/plant-health/decide.env
+
+openssl x509 -in /etc/plant-health/certs/decide.crt -noout -subject
+openssl pkey -in /etc/plant-health/certs/decide.key -noout -check
+openssl verify -purpose sslclient \
+  -CAfile /etc/plant-health/certs/ca.crt \
+  /etc/plant-health/certs/decide.crt
+
+
+
+  If those pass, compare the certificate and key’s public-key fingerprints; they must match:
+
+openssl x509 -in /etc/plant-health/certs/decide.crt -pubkey -noout \
+  | openssl pkey -pubin -outform DER | sha256sum
+openssl pkey -in /etc/plant-health/certs/decide.key -pubout -outform DER \
+  | sha256sum
