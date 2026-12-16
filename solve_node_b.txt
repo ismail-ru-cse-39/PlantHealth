@@ -1,18 +1,23 @@
-1. Hardware: `cat /proc/device-tree/model; echo; uname -m`
-2. Package versions: `.venv/bin/python -c 'import platform, torch, torchvision; print(platform.platform(), platform.machine()); print(torch.__version__, torchvision.__version__)'`
-3. CPU inference smoke test:
-```bash
-.venv/bin/python - <<'PY'
-import torch
-from torchvision import models
-model = models.mobilenet_v2(weights=None).eval()
-with torch.inference_mode():
-    print(model(torch.zeros(1, 3, 224, 224)).shape)
-PY
-
-
-
-
-./.venv/bin/python -m pip uninstall -y torch torchvision
-./.venv/bin/python -m pip install --no-cache-dir \
-  --index-url https://download.pytorch.org/whl/cpu torch torchvision
+qudrat@qudrat:~/PlantHealth $ ./run.sh decide
+ * Serving Flask app 'plant_health.dashboard'
+ * Debug mode: off
+2026-12-16 21:28:48,427 INFO WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:5000
+2026-12-16 21:28:48,428 INFO Press CTRL+C to quit
+2026-12-16 21:28:48,513 INFO Decide node connected to MQTT broker qudrat:8883
+2026-12-16 21:28:48,515 INFO Sense node status: {"device_id": "sense", "status": "online", "timestamp": "2026-12-16T21:05:19.590516+00:00"}
+[2:46:26.584540086] [5051]  INFO Camera camera_manager.cpp:340 libcamera v0.7.2+rpt20260817
+[2:46:26.606275051] [5063]  INFO RPI pipeline_base.cpp:1133 Using configuration file '/usr/share/libcamera/pipeline/rpi/vc4/rpi_apps.yaml'
+[2:46:26.631566495] [5063]  INFO IPAProxy ipa_proxy.cpp:184 Using tuning file /usr/share/libcamera/ipa/rpi/vc4/imx708.json
+[2:46:26.637183016] [5063]  INFO Camera camera_manager.cpp:223 Adding camera '/base/soc/i2c0mux/i2c@1/imx708@1a' for pipeline handler rpi/vc4
+[2:46:26.637251367] [5063]  INFO RPI vc4.cpp:445 Registered camera /base/soc/i2c0mux/i2c@1/imx708@1a to Unicam device /dev/media2 and ISP device /dev/media0
+2026-12-16 21:28:53,111 INFO Initialization successful.
+2026-12-16 21:28:53,112 INFO Camera now open.
+2026-12-16 21:28:53,120 INFO Camera configuration has been adjusted!
+[2:46:26.647998656] [5051]  INFO Camera camera.cpp:1216 configuring streams: (0) 4608x2592-BGR888/sRGB (1) 4608x2592-SBGGR10_CSI2P/RAW
+[2:46:26.648859068] [5063]  INFO RPI vc4.cpp:620 Sensor: /base/soc/i2c0mux/i2c@1/imx708@1a - Selected sensor format: 4608x2592-SBGGR10_1X10/RAW - Selected unicam format: 4608x2592-pBAA/RAW
+2026-12-16 21:28:53,123 INFO Configuration successful!
+2026-12-16 21:28:53,164 INFO Camera started
+2026-12-16 21:28:54,610 INFO Camera stopped
+2026-12-16 21:28:55,015 INFO Camera closed successfully.
+2026-12-16 21:29:03,038 INFO Decide node state changed to NEEDS_ATTENTION: Moisture is Wet; confirming change
