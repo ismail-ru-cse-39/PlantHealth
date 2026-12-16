@@ -1,0 +1,1 @@
+The moisture sensor is not available. Connect a capacitive probe through a PCF8591 or an ADS1115 on I2C, or an MCP3008 on SPI, and turn that bus on in Raspberry Pi settings. ADS1115: [Errno 2] No such file or directory: '/dev/i2c-1' PCF8591: [Errno 2] No such file or directory: '/dev/i2c-1' MCP3008: [Errno 2] No such file or directory
