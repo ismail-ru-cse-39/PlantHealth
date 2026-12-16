@@ -75,3 +75,9 @@
 - **Files affected:** `solutionA.txt`.
 - **Limitations:** The live MQTT connection has not been confirmed.
 
+## 16 December 2026 — final project report
+
+- **Tool:** Cursor.
+- **Files affected:** `docs/report/AI_At_The_Edge.pdf`.
+- **Limitations:** This commit only adds the report files.
+
