@@ -53,3 +53,11 @@
 - **How checked:** Compared the pasted OpenSSL output and the `scp` host-key prompt in `error.txt` with the certificate paths in `docs/deployment.md`.
 - **Limitations:** The copy back to Pi A has not been confirmed on the Pis.
 
+## 16 December 2026 — Pi A certificate install
+
+- **Tool:** Cursor.
+- **Prompt/export:** Write the Pi A sensor-start fix from the errorA.txt command into solutionA.txt.
+- **Files affected:** `solutionA.txt`.
+- **How checked:** Compared the install paths with `docs/deployment.md` and the sense-public.crt name used by the Pi B copy step.
+- **Limitations:** The Pi A terminal traceback was not in errorA.txt. The install has not been confirmed on the Pi.
+
