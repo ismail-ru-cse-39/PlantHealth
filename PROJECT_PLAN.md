@@ -28,9 +28,9 @@ A local-first system that reads soil moisture and a leaf photograph, classifies 
 
 | Item | Status |
 | --- | --- |
-| Two Raspberry Pis with Sense HATs | Available |
-| Camera and soil probe (via PCF8591) | Working on real hardware (team statement, evidence still to be saved) |
-| Leaf data | Mainly public data, plus some of our own photos |
+| Two Raspberry Pis with Sense HATs | Available, from the team. Board model and OS version are still open. |
+| Camera and soil probe (via PCF8591) | Not confirmed. One PCF8591 read returned, then the Sense HAT constructor crashed because that board was absent. No live plant decision was saved. `/dev/i2c-1` exists only after I2C is enabled and the Pi is rebooted. |
+| Leaf data | 2,800 supplied JPEGs, 700 per class, marker `v2-wilt-levels-2to4`. Licence and public name are still open. Photographs from our Pi camera are not in the scored test split. |
 | Session records | Being kept |
 
 ## 2. Design (proposed, change only by team decision)
@@ -158,14 +158,14 @@ All ten are mandatory, and both students must contribute to every one. Evidence 
 
 ### R6 Edge AI and optimisation
 - [ ] Non-ML baseline for leaves (suggest colour ratios) and 30/70 moisture thresholds
-- [~] Trained model: MobileNetV2 with frozen trunk
+- [~] Trained model: MobileNetV2 with a frozen ImageNet trunk and a new four-class head. On the supplied split, 420 held-out photographs scored accuracy 0.948 and macro F1 0.948. The validation cutoff is 0.50. This run was on a computer. Inference on the Pi with no internet is still open.
 - [ ] Optimised variant: int8 (dynamic quantisation alone does little for a convolutional network, so use static quantisation or TFLite)
 - [ ] All variants compared on the same test split
 - [ ] Inference proven on the Pi with no internet
 - [ ] Out-of-distribution input (not a leaf, dark, blurred) and model failure handled
 - [ ] Failed optimisation attempts reported
 
-**Moisture model caution:** if Dry/Adequate/Wet labels are derived from the moisture reading, logistic regression only relearns thresholds. Keep it only if labels are judged independently, and say so in the article. The leaf model is the main AI.
+**Moisture model caution:** the moisture model scored accuracy 0.926 on 2,313 held-out rows. Dry, Adequate, and Wet were mapped from the public table's dryness grade, and those grades sit in separate soil-moisture bands: High 10–26, Medium 27–54, Low 55–90. Logistic regression mostly relearns those bands. Keep this model only if a later set is labelled independently of the moisture number, and say so in the article. The leaf model is the main AI. The stored calibration endpoints, dry raw 18 and wet raw 73, are medians from that table. A live percent needs a dry-in-air reading and a wet-in-water reading from the PCF8591.
 
 ### R7 Interface
 - [~] Flask dashboard: readings with units, data age, prediction, state, device status
@@ -285,17 +285,21 @@ Count only `[x]` as complete. Item counts show remaining work, not marks.
 | # | Question | Answer |
 | --- | --- | --- |
 | 1 | Submission deadline (check Blackboard) | |
-| 2 | Names, student IDs, who is Student A and B | |
+| 2 | Names, student IDs, who is Student A and B | Md Ismail Hossain (C00328703) and A.S.S.M.Q-E-Elahy (C00329379). Which ID is Student A and which is Student B is still open. |
 | 3 | Brief says UK GDPR. Is EU GDPR acceptable, as we are in Ireland? (ask lecturer) | |
-| 4 | Public dataset name, link and licence | |
-| 5 | Raspberry Pi models and OS version | |
-| 6 | Current test accuracy of the leaf model | |
+| 4 | Public dataset name, link and licence | Moisture table: Dilshan, S., *Smart irrigation training data*, Kaggle, Apache 2.0, https://www.kaggle.com/datasets/suneradilshan/smart-irrigation-training-data. Leaf set: 2,800 JPEGs, marker `v2-wilt-levels-2to4`. The leaf set's public name and licence are still open. |
+| 5 | Raspberry Pi models and OS version | One setup Pi ran Python 3.13. Board model and OS version are still open. |
+| 6 | Current test accuracy of the leaf model | Accuracy 0.948 and macro F1 0.948 on 420 photographs from the supplied split. Cutoff 0.50, chosen on validation. This is not a score for Pi-camera photographs. |
 
 ## 10. Known limitations so far
 
 - The Healthy decision is a rule over two outputs, not a jointly trained model.
 - A new camera, light or background can change leaf predictions.
 - Automated tests used injected readings and images, not the physical sensors.
+- The leaf score of 0.948 is the supplied 2,800-image split. Our own camera photographs have no separate score yet.
+- The moisture score of 0.926 relearns bands in the public table. It is not evidence that the probe model learned plant condition.
+- Calibration endpoints 18 and 73 are table medians. They are not a PCF8591 air-and-water calibration.
+- A live Healthy or Not healthy line from a plant on the bench has not been saved.
 
 ## 11. Change log
 
@@ -303,3 +307,4 @@ Count only `[x]` as complete. Item counts show remaining work, not marks.
 | --- | --- |
 | 16 Dec 2026 | First version, from the brief, the current README and team answers. Drafted with generative AI (Claude): add to `docs/ai_use.md`. Code not yet inspected. |
 | 16 Dec 2026 | Added state engine, CSV quality metadata, MQTT buffering/backoff and security validation, plus a Flask status/override dashboard. Added 21-test unit coverage. No hardware evidence collected. |
+| 16 Dec 2026 | Ismail branch. Filled the measured leaf score, the names and IDs, and the moisture-table source. Corrected the hardware row: the camera and probe are not confirmed. Recorded that the moisture score relearns the public bands and that endpoints 18 and 73 are table medians. No checklist item moved to `[x]`. Drafted with generative AI (Cursor): see `docs/ai_use.md`. |

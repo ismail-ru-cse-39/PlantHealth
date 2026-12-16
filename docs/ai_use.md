@@ -7,3 +7,11 @@
 - **Files affected:** `PROJECT_PLAN.md`, `README.md`, `requirements.txt`, `plant_health/collect.py`, `plant_health/config.py`, `plant_health/data_layout.py`, `plant_health/decide.py`, `plant_health/live.py`, `plant_health/dashboard.py`, `plant_health/mqtt_link.py`, `plant_health/mqtt_security.py`, `plant_health/__main__.py`, and `tests/test_pipeline.py`.
 - **How checked:** Ran both unit suites with `.venv/bin/python -m unittest tests/test_pipeline.py tests/test_corners.py`; all 21 tests passed in this environment.
 - **Limitations:** No Raspberry Pi hardware, broker, certificates, sensor, camera, or network evidence was produced.
+
+## 16 December 2026, Ismail branch
+
+- **Tool:** Cursor, generative model.
+- **Prompt/export:** Review `PROJECT_PLAN.md` against the measured training run and the Pi faults already seen, then put the corrections on branch `ismail`.
+- **Files affected:** `PROJECT_PLAN.md`, `docs/ai_use.md`.
+- **How checked:** Leaf figures were taken from a fresh `plant_health test` on 16 December 2026: 420 photographs, accuracy 0.948, macro F1 0.948, cutoff 0.50. Moisture accuracy 0.926 on 2,313 rows. The label bands and calibration endpoints 18 and 73 were read from the training table and `data/moisture/calibration.json`. No checklist item was marked `[x]`.
+- **Limitations:** No new Raspberry Pi run was made for this edit.
