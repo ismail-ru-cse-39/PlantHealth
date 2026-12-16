@@ -22,6 +22,14 @@ CSV_FIELDS = (
     "air_humidity_pct",
     "leaf_label",
     "moisture_label",
+    "device_id",
+    "session_id",
+    "source",
+    "quality_flags",
+    "moisture_raw_unit",
+    "moisture_pct_unit",
+    "air_temp_unit",
+    "air_humidity_unit",
 )
 
 

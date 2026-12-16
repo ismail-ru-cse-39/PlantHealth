@@ -38,6 +38,21 @@ def ensure_layout(home: Path) -> None:
     if not csv_path.exists():
         with csv_path.open("w", newline="") as handle:
             csv.DictWriter(handle, fieldnames=CSV_FIELDS).writeheader()
+    else:
+        with csv_path.open(newline="") as handle:
+            reader = csv.DictReader(handle)
+            fieldnames = reader.fieldnames or []
+            rows = list(reader)
+        missing = [name for name in CSV_FIELDS if name not in fieldnames]
+        if missing:
+            with csv_path.open("w", newline="") as handle:
+                writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS)
+                writer.writeheader()
+                for row in rows:
+                    writer.writerow({
+                        key: "" if row.get(key) is None else row.get(key, "")
+                        for key in CSV_FIELDS
+                    })
     split_path(home).parent.mkdir(parents=True, exist_ok=True)
 
 

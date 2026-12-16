@@ -23,7 +23,10 @@ Collect training data from the sensors. The class is the only thing you type:
 
 Leaf folders: data/leaf/Damaged  data/leaf/Healthy  data/leaf/Wilting  data/leaf/Yellowing
 Moisture file: data/moisture/readings.csv
-Columns: id,timestamp,image,moisture_raw,moisture_pct,air_temp_c,air_humidity_pct,leaf_label,moisture_label
+Columns include units and quality metadata:
+id,timestamp,image,moisture_raw,moisture_pct,air_temp_c,air_humidity_pct,
+leaf_label,moisture_label,device_id,session_id,source,quality_flags,
+moisture_raw_unit,moisture_pct_unit,air_temp_unit,air_humidity_unit
 
 Add more photographs or rows in that same layout, then:
   ./run.sh train
@@ -48,6 +51,9 @@ def main(argv: list[str] | None = None) -> int:
     train.add_argument("--epochs", type=int, default=6)
 
     sub.add_parser("test", help="Score the held-out photographs and moisture readings.")
+    dashboard = sub.add_parser("dashboard", help="Serve the local Flask dashboard.")
+    dashboard.add_argument("--host", default="127.0.0.1")
+    dashboard.add_argument("--port", type=int, default=5000)
 
     args = parser.parse_args(argv)
     if not args.command:
@@ -71,6 +77,9 @@ def main(argv: list[str] | None = None) -> int:
             train_project(home, epochs=args.epochs)
         elif args.command == "test":
             test_project(home)
+        elif args.command == "dashboard":
+            from .dashboard import create_app
+            create_app(home).run(host=args.host, port=args.port)
     except (RuntimeError, ValueError, FileNotFoundError) as exc:
         print(exc)
         return 1

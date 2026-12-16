@@ -7,10 +7,11 @@ from pathlib import Path
 
 from .config import LEAF_INTERVAL_SECONDS, MOISTURE_POLL_SECONDS, data_dir
 from .data_layout import ensure_layout, load_calibration, raw_to_percent
-from .decide import final_decision
+from .decide import StateEngine, final_decision
 from .leaf_model import load_leaf_model, predict_leaf
 from .moisture_model import load_moisture_model, predict_moisture
 from .sensors import capture_image, read_moisture
+from .sensors import SensorError
 
 LOG_FIELDS = (
     "timestamp",
@@ -20,6 +21,8 @@ LOG_FIELDS = (
     "moisture_pct",
     "moisture_class",
     "decision",
+    "state",
+    "state_reason",
 )
 
 
@@ -65,31 +68,64 @@ def run_live(home: Path, once: bool = False, reader=None, camera=None, interval:
     last_leaf = None
     last_leaf_at = 0.0
     last_moisture_class = None
+    engine = StateEngine()
+    previous_state = engine.current
     while True:
-        reading = reader()
-        percent = raw_to_percent(reading.raw, calibration)
-        if percent is None:
-            raise RuntimeError("The moisture calibration could not convert the sensor reading.")
-        delta = 0.0 if previous is None else percent - previous
-        previous = percent
-        moisture_class, _ = predict_moisture(
-            moisture_model,
-            percent,
-            delta,
-            reading.air_temp_c or 0.0,
-            reading.air_humidity_pct or 0.0,
-        )
+        moisture_timestamp = time.time()
+        reading = None
+        try:
+            reading = reader()
+            percent = raw_to_percent(reading.raw, calibration)
+            if percent is None:
+                raise RuntimeError("The moisture calibration could not convert the sensor reading.")
+            delta = 0.0 if previous is None else percent - previous
+            previous = percent
+            moisture_class, _ = predict_moisture(
+                moisture_model,
+                percent,
+                delta,
+                reading.air_temp_c or 0.0,
+                reading.air_humidity_pct or 0.0,
+            )
+        except SensorError:
+            percent = None
+            moisture_class = None
         now = time.time()
         need_leaf = last_leaf is None or moisture_class != last_moisture_class or (now - last_leaf_at) >= interval
         if need_leaf:
-            image = camera()
-            leaf_class, probability, _ = predict_leaf(model, image)
-            stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
-            image.convert("RGB").save(data_dir(home) / "live" / "images" / f"{stamp}.jpg", format="JPEG", quality=95)
-            last_leaf = (leaf_class, probability)
-            last_leaf_at = now
-        leaf_class, probability = last_leaf
-        decision = final_decision(leaf_class, probability, moisture_class, percent, threshold)
+            try:
+                image = camera()
+                leaf_class, probability, _ = predict_leaf(model, image)
+                stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")
+                image.convert("RGB").save(data_dir(home) / "live" / "images" / f"{stamp}.jpg", format="JPEG", quality=95)
+                last_leaf = (leaf_class, probability)
+                last_leaf_at = now
+            except SensorError:
+                last_leaf = None
+        if last_leaf is None:
+            leaf_class = None
+            probability = None
+            leaf_timestamp = None
+        else:
+            leaf_class, probability = last_leaf
+            leaf_timestamp = last_leaf_at
+        state = engine.evaluate(
+            moisture_class,
+            moisture_timestamp,
+            leaf_class,
+            probability,
+            leaf_timestamp,
+            threshold,
+            now,
+        )
+        if state.label != previous_state:
+            engine.log_change(home, state)
+            previous_state = state.label
+        if leaf_class is None:
+            decision = final_decision("Unknown", 0.0, moisture_class or "Unknown", percent, threshold)
+        else:
+            decision = final_decision(leaf_class, probability, moisture_class or "Unknown", percent, threshold)
+        print(f"{state.label}\nReason: {state.reason}", flush=True)
         print(decision.render(), flush=True)
         print(flush=True)
         _append_log(
@@ -97,11 +133,13 @@ def run_live(home: Path, once: bool = False, reader=None, camera=None, interval:
             {
                 "timestamp": datetime.now(timezone.utc).isoformat(),
                 "leaf_class": decision.leaf_class,
-                "leaf_probability": f"{probability:.4f}",
-                "moisture_raw": f"{reading.raw:.4f}",
-                "moisture_pct": f"{percent:.4f}",
-                "moisture_class": moisture_class,
+                "leaf_probability": "" if probability is None else f"{probability:.4f}",
+                "moisture_raw": "" if 'reading' not in locals() or percent is None else f"{reading.raw:.4f}",
+                "moisture_pct": "" if percent is None else f"{percent:.4f}",
+                "moisture_class": moisture_class or "Unknown",
                 "decision": decision.label,
+                "state": state.label,
+                "state_reason": state.reason,
             },
         )
         last_moisture_class = moisture_class

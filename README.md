@@ -157,6 +157,14 @@ Photographs may be `.jpg`, `.jpeg`, `.png`, `.bmp`, or `.webp`. A folder name is
 | `air_humidity_pct` | Optional. A Sense HAT fills this. Blank becomes 0. |
 | `leaf_label` | Damaged, Healthy, Wilting, or Yellowing. Blank when the row is moisture only. |
 | `moisture_label` | Dry, Adequate, or Wet. |
+| `device_id` | Device identifier, default `PI-A` and configurable with `PLANT_HEALTH_DEVICE_ID`. |
+| `session_id` | Collection session identifier, configurable with `PLANT_HEALTH_SESSION_ID`. |
+| `source` | Reading source, for example `PCF8591`, `camera`, or `PCF8591+camera`. |
+| `quality_flags` | Semicolon-separated missing or out-of-range flags. |
+| `moisture_raw_unit` | Raw converter unit, currently `PCF8591-counts`. |
+| `moisture_pct_unit` | Moisture percentage unit, `%`. |
+| `air_temp_unit` | Temperature unit, `degC`. |
+| `air_humidity_unit` | Humidity unit, `%RH`. |
 
 A path in `image` that leaves the `data` directory is rejected. A missing photograph is skipped during the health test and reported by name. A file that is not a readable image stops training and names the file. A raw value that is not a number stops training and names the row.
 

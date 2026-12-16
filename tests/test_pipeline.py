@@ -4,6 +4,7 @@ import shutil
 import sys
 import tempfile
 import unittest
+import json
 from pathlib import Path
 
 from PIL import Image
@@ -19,9 +20,12 @@ from plant_health.data_layout import (
     read_moisture_rows,
     update_split,
 )
-from plant_health.decide import final_decision
+from plant_health.decide import StateEngine, final_decision
 from plant_health.live import run_live
 from plant_health.moisture_model import fit_moisture, predict_moisture
+from plant_health.mqtt_link import MQTTLink
+from plant_health.mqtt_security import validate_command, validate_mqtt_credentials
+from plant_health.dashboard import create_app
 from plant_health.sensors import MoistureReading
 
 
@@ -29,7 +33,69 @@ def _image(color):
     return Image.new("RGB", (32, 32), color)
 
 
+class MQTTLinkTests(unittest.TestCase):
+    def test_buffer_limit_and_replay_timestamp(self):
+        link = MQTTLink(max_buffer=100)
+        for index in range(105):
+            link.publish("plant/pi-a/telemetry/raw", {"timestamp": index, "sequence": index}, qos=0)
+        self.assertEqual(len(link.buffer), 100)
+        oldest = json.loads(link.buffer[0][1])
+        self.assertEqual(oldest["sequence"], 5)
+
+        sent = []
+        link.publish_now = lambda topic, payload, qos: sent.append((topic, json.loads(payload), qos)) or True
+        link.set_connected(True)
+        self.assertEqual(len(sent), 100)
+        self.assertEqual(sent[0][1]["sequence"], 5)
+        self.assertTrue(sent[0][1]["buffered"])
+
+    def test_reconnect_backoff_is_bounded_and_incremental(self):
+        link = MQTTLink(random_source=lambda: 0.5)
+        first = link.reconnect_delay()
+        second = link.reconnect_delay()
+        for _ in range(20):
+            delay = link.reconnect_delay()
+            self.assertLessEqual(delay, 66.0)
+        self.assertEqual(first, 1.05)
+        self.assertGreater(second, first)
+
+    def test_security_rejects_defaults_and_malformed_commands(self):
+        with self.assertRaises(ValueError):
+            validate_mqtt_credentials("pi", "guest", "password")
+        with self.assertRaises(ValueError):
+            validate_command("{bad json")
+        with self.assertRaises(ValueError):
+            validate_command(json.dumps({"state": "EXIT", "duration_seconds": 30}))
+        command = validate_command(json.dumps({"state": "HEALTHY", "duration_seconds": 30}))
+        self.assertEqual(command["state"], "HEALTHY")
+
+
 class DecisionTests(unittest.TestCase):
+    def test_state_engine_priority_freshness_and_hysteresis(self):
+        engine = StateEngine(hysteresis=3)
+        first = engine.evaluate("Dry", 100, "Healthy", 0.95, 100, now=110)
+        self.assertEqual(first.label, "UNKNOWN")
+        self.assertEqual(
+            engine.evaluate("Dry", 100, "Healthy", 0.95, 100, now=110).label,
+            "UNKNOWN",
+        )
+        stale = engine.evaluate("Dry", 50, "Healthy", 0.95, 100, now=110)
+        self.assertEqual(stale.label, "UNKNOWN")
+
+        attention = StateEngine(hysteresis=3)
+        for index in range(3):
+            result = attention.evaluate("Dry", 100 + index, "Healthy", 0.95, 100 + index, now=110)
+        self.assertEqual(result.label, "NEEDS_ATTENTION")
+
+    def test_manual_override_expires(self):
+        engine = StateEngine(hysteresis=1, override_seconds=30)
+        self.assertTrue(engine.set_override("HEALTHY", now=100))
+        active = engine.evaluate("Dry", 100, "Healthy", 0.95, 100, now=110)
+        self.assertEqual(active.label, "HEALTHY")
+        self.assertTrue(active.override_active)
+        expired = engine.evaluate("Dry", 131, "Healthy", 0.95, 131, now=131)
+        self.assertEqual(expired.label, "NEEDS_ATTENTION")
+
     def test_healthy_requires_both_signals(self):
         healthy = final_decision("Healthy", 0.91, "Adequate", 48, 0.80)
         self.assertEqual(healthy.label, "Healthy")
@@ -78,6 +144,23 @@ class MoistureTests(unittest.TestCase):
         self.assertEqual(wet, "Wet")
 
 
+class DashboardTests(unittest.TestCase):
+    def test_status_and_keyboard_override(self):
+        with tempfile.TemporaryDirectory(prefix="plant-health-dashboard-") as directory:
+            home = Path(directory)
+            app = create_app(home)
+            client = app.test_client()
+            status = client.get("/api/status")
+            self.assertEqual(status.status_code, 200)
+            self.assertEqual(status.get_json()["state"], "UNKNOWN")
+            override = client.post(
+                "/api/override",
+                json={"state": "HEALTHY", "duration_seconds": 30},
+            )
+            self.assertEqual(override.status_code, 200)
+            self.assertEqual(override.get_json()["state"], "HEALTHY")
+
+
 class ProjectTests(unittest.TestCase):
     def setUp(self):
         self.home = Path(tempfile.mkdtemp(prefix="plant-health-"))
@@ -110,7 +193,13 @@ class ProjectTests(unittest.TestCase):
     def test_dry_then_wet_fills_both_percents(self):
         dry = collect_sample(self.home, moisture_label="Dry", raw=26000)
         self.assertIsNone(dry["moisture_pct"])
-        self.assertEqual(read_moisture_rows(self.home)[0]["moisture_pct"], "")
+        first_row = read_moisture_rows(self.home)[0]
+        self.assertEqual(first_row["moisture_pct"], "")
+        self.assertEqual(first_row["moisture_raw_unit"], "PCF8591-counts")
+        self.assertEqual(first_row["moisture_pct_unit"], "%")
+        self.assertIn("OUT_OF_RANGE_MOISTURE", first_row["quality_flags"])
+        self.assertTrue(first_row["device_id"])
+        self.assertTrue(first_row["session_id"])
         wet = collect_sample(self.home, moisture_label="Wet", raw=10000)
         self.assertAlmostEqual(wet["moisture_pct"], 100.0, places=3)
         rows = read_moisture_rows(self.home)

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -38,15 +39,33 @@ def collect_sample(
     leaf = canonical_leaf(leaf_label) if leaf_label else ""
     moisture = canonical_moisture(moisture_label) if moisture_label else ""
     ensure_layout(home)
+    sensor_source = ""
     if moisture and raw is None:
         reading = read_moisture()
         raw = reading.raw
         air_temp_c = reading.air_temp_c
         air_humidity_pct = reading.air_humidity_pct
+        sensor_source = reading.source
     if leaf and image is None:
         image = capture_image()
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_%f")
     sample_id = stamp
+    device_id = os.environ.get("PLANT_HEALTH_DEVICE_ID", "PI-A")
+    session_id = os.environ.get("PLANT_HEALTH_SESSION_ID", sample_id[:8])
+    source = "manual"
+    if sensor_source:
+        source = sensor_source
+    if leaf and image is not None:
+        source = "PCF8591+camera" if source == "PCF8591" else "camera"
+    quality_flags = []
+    if raw is None:
+        quality_flags.append("MISSING_MOISTURE")
+    elif raw < 0 or raw > 255:
+        quality_flags.append("OUT_OF_RANGE_MOISTURE")
+    if air_temp_c is None:
+        quality_flags.append("MISSING_TEMPERATURE")
+    if air_humidity_pct is None:
+        quality_flags.append("MISSING_HUMIDITY")
     relative_image = ""
     if leaf:
         folder = data_dir(home) / "leaf" / leaf
@@ -68,6 +87,14 @@ def collect_sample(
             "air_humidity_pct": "" if air_humidity_pct is None else f"{air_humidity_pct:.4f}",
             "leaf_label": leaf,
             "moisture_label": moisture,
+            "device_id": device_id,
+            "session_id": session_id,
+            "source": source,
+            "quality_flags": ";".join(quality_flags),
+            "moisture_raw_unit": "PCF8591-counts",
+            "moisture_pct_unit": "%",
+            "air_temp_unit": "degC",
+            "air_humidity_unit": "%RH",
         }
         append_moisture_row(home, row)
         if moisture in {"Dry", "Wet"}:
