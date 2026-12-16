@@ -1,0 +1,4 @@
+set -a
+. /etc/plant-health/sense.env
+set +a
+./run.sh sense
