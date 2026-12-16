@@ -1,6 +1,6 @@
 # Plant health
 
-A Raspberry Pi reads one leaf photograph and one soil-moisture reading, then prints **Healthy** or **Not healthy**.
+A Raspberry Pi prototype reads one leaf photograph and one soil-moisture reading, then prints **Healthy** or **Not healthy**. The project also provides separate two-Pi runtime commands: `./run.sh sense` for the sensor publisher and `./run.sh decide` for the broker consumer, inference, state engine, and dashboard. Hardware deployment still needs verification.
 
 The leaf model is MobileNetV2. It classifies the photograph as Damaged, Healthy, Wilting, or Yellowing. The moisture model is logistic regression. It classifies the soil as Dry, Adequate, or Wet. The on-screen result is Healthy only when both models agree that the plant is in a good state.
 
@@ -45,9 +45,13 @@ The cutoff is chosen on the validation photographs. It is the value from 0.50 to
 
 `PLANT_HEALTH_HOME` overrides the project directory. Tests use that variable so they do not write into this folder.
 
+The step-by-step hardware and deployment guide is in [`docs/deployment.md`](docs/deployment.md). It covers both node commands and highlights the hardware/broker checks that remain unverified.
+
 ## Commands
 
 Run these from the project directory on the Raspberry Pi. `live` reads the camera and the PCF8591. `collect` stores one training sample. `train` and `test` read the `data` folder. Adding photographs or CSV rows does not require a code change.
+
+For the separated two-Pi deployment, set up Mosquitto and each node's mutual-TLS environment first, then run `./run.sh sense` on the sensing node and `./run.sh decide` on the decision node. The sense node installs only `requirements-sense.txt`; the decide node needs the full model stack. See [`docs/deployment.md`](docs/deployment.md) for node placement, broker ACLs, environment variables, and verification.
 
 Update the program, turn on I2C, and install the packages:
 
@@ -157,7 +161,7 @@ Photographs may be `.jpg`, `.jpeg`, `.png`, `.bmp`, or `.webp`. A folder name is
 | `air_humidity_pct` | Optional. A Sense HAT fills this. Blank becomes 0. |
 | `leaf_label` | Damaged, Healthy, Wilting, or Yellowing. Blank when the row is moisture only. |
 | `moisture_label` | Dry, Adequate, or Wet. |
-| `device_id` | Device identifier, default `PI-A` and configurable with `PLANT_HEALTH_DEVICE_ID`. |
+| `device_id` | Device identifier, default `local` for collected samples and configurable with `PLANT_HEALTH_DEVICE_ID`. |
 | `session_id` | Collection session identifier, configurable with `PLANT_HEALTH_SESSION_ID`. |
 | `source` | Reading source, for example `PCF8591`, `camera`, or `PCF8591+camera`. |
 | `quality_flags` | Semicolon-separated missing or out-of-range flags. |
@@ -270,6 +274,8 @@ rpicam-still -o test.jpg
 | `plant_health/moisture_model.py` | Logistic regression and the 30/70 fallback |
 | `plant_health/decide.py` | The Healthy rule |
 | `plant_health/live.py` | The Pi loop and `data/live/log.csv` |
+| `plant_health/mqtt_nodes.py` | Separate `sense` publisher and `decide` inference/dashboard runtimes |
+| `plant_health/mqtt_client.py` | Mutual-TLS MQTT client setup from environment |
 | `plant_health/data_layout.py` | Folders, CSV, calibration, and the split |
 | `plant_health/commands.py` | Train and test |
 | `tests/test_pipeline.py` | Collection, training, test, and one live decision |

@@ -1,0 +1,7 @@
+user sense
+topic write plant/sense/#
+topic read plant/decide/command
+
+user decide
+topic read plant/sense/#
+topic write plant/decide/#

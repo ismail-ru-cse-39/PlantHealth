@@ -1,20 +1,23 @@
 from __future__ import annotations
 
 import json
+import logging
 import random
-import time
+import threading
 from collections import deque
 from dataclasses import dataclass
 from typing import Callable
 
+logger = logging.getLogger(__name__)
+
 
 @dataclass(frozen=True)
 class MQTTTopics:
-    raw = "plant/pi-a/telemetry/raw"
-    features = "plant/pi-a/telemetry/features"
-    status_a = "plant/pi-a/status"
-    status_b = "plant/pi-b/status"
-    command = "plant/pi-b/command"
+    raw = "plant/sense/telemetry/raw"
+    features = "plant/sense/telemetry/features"
+    sense_status = "plant/sense/status"
+    decide_status = "plant/decide/status"
+    command = "plant/decide/command"
 
 
 class MQTTLink:
@@ -32,9 +35,11 @@ class MQTTLink:
         self.connected = False
         self.buffer: deque[tuple[str, str, int]] = deque(maxlen=max_buffer)
         self.reconnect_attempt = 0
+        self._lock = threading.Lock()
 
     def set_connected(self, connected: bool) -> None:
-        self.connected = connected
+        with self._lock:
+            self.connected = connected
         if connected:
             self.reconnect_attempt = 0
             self.flush()
@@ -42,30 +47,42 @@ class MQTTLink:
     def reconnect_delay(self) -> float:
         base = min(60.0, 1.0 * (2 ** min(self.reconnect_attempt, 6)))
         self.reconnect_attempt += 1
-        return base + self._random() * base * 0.1
+        return min(60.0, base + self._random() * base * 0.1)
 
     def publish(self, topic: str, payload: dict, qos: int = 0) -> bool:
         message = dict(payload)
-        if self.connected and self.publish_now is not None:
-            sent = self.publish_now(topic, json.dumps(message), qos)
-            return sent is not False
-        self.buffer.append((topic, json.dumps(message), qos))
+        serialized = json.dumps(message, allow_nan=False)
+        with self._lock:
+            connected = self.connected
+            publisher = self.publish_now
+        if connected and publisher is not None:
+            try:
+                if publisher(topic, serialized, qos) is not False:
+                    return True
+            except Exception as exc:
+                logger.warning("MQTT publish failed; buffering message: %s", exc)
+        with self._lock:
+            self.buffer.append((topic, serialized, qos))
         return False
 
     def flush(self) -> int:
-        if not self.connected or self.publish_now is None:
-            return 0
         sent = 0
-        while self.buffer:
-            topic, serialized, qos = self.buffer[0]
+        while True:
+            with self._lock:
+                if not self.connected or self.publish_now is None or not self.buffer:
+                    return sent
+                topic, serialized, qos = self.buffer[0]
+                publisher = self.publish_now
             payload = json.loads(serialized)
             payload["buffered"] = True
             try:
-                result = self.publish_now(topic, json.dumps(payload), qos)
-            except Exception:
-                break
+                result = publisher(topic, json.dumps(payload, allow_nan=False), qos)
+            except Exception as exc:
+                logger.warning("MQTT replay stopped after publish error: %s", exc)
+                return sent
             if result is False:
-                break
-            self.buffer.popleft()
+                return sent
+            with self._lock:
+                if self.buffer and self.buffer[0] == (topic, serialized, qos):
+                    self.buffer.popleft()
             sent += 1
-        return sent

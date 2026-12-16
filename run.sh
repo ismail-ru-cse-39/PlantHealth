@@ -13,8 +13,13 @@ if [ ! -x "$PY" ]; then
   fi
 fi
 
-if ! "$PY" -c "import torch, torchvision, PIL, numpy" >/dev/null 2>&1; then
-  echo "Installing torch, torchvision, Pillow, and numpy into .venv"
+if [ "$1" = "sense" ]; then
+  if ! "$PY" -c "import paho.mqtt.client, PIL" >/dev/null 2>&1; then
+    echo "Installing sensor-node MQTT dependency into .venv"
+    "$PY" -m pip install -r requirements-sense.txt || exit 1
+  fi
+elif ! "$PY" -c "import torch, torchvision, PIL, numpy" >/dev/null 2>&1; then
+  echo "Installing project dependencies into .venv"
   "$PY" -m pip install -r requirements.txt || exit 1
 fi
 

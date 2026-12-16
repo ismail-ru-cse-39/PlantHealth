@@ -37,22 +37,22 @@ A local-first system that reads soil moisture and a leaf photograph, classifies 
 
 | Node | Hardware | Job |
 | --- | --- | --- |
-| Pi A (sensing) | Sense HAT, PCF8591, soil probe | Read, timestamp, store, buffer and publish readings. Show offline status. |
-| Pi B (decision) | Sense HAT, camera | MQTT broker, leaf inference, state engine, storage, Flask dashboard, joystick override |
+| Sense node (physical Pi A) | Sense HAT, PCF8591, soil probe | Read, timestamp, store, buffer and publish readings. Show offline status. |
+| Decide node (physical Pi B) | Sense HAT, camera | MQTT broker, leaf inference, state engine, storage, Flask dashboard, joystick override |
 
 ```mermaid
 flowchart LR
-  P[Soil probe] --> ADC[PCF8591] -->|I2C| A[Pi A]
+  P[Soil probe] --> ADC[PCF8591] -->|I2C| A[Sense node (Pi A)]
   SA[Sense HAT A] --> A
-  A -->|MQTT over mutual TLS| B[Mosquitto on Pi B]
-  B --> S[State engine on Pi B]
+  A -->|MQTT over mutual TLS| B[Mosquitto on decide node (Pi B)]
+  B --> S[State engine on decide node]
   C[Camera] -->|CSI| M[Leaf model] --> S
   S --> L[LED matrix]
   S --> D[Flask dashboard]
   J[Joystick] --> S
 ```
 
-Photographs stay on Pi B and never cross the network.
+Photographs stay on the decide node (physical Pi B) and never cross the network.
 
 **Wiring notes**
 - PCF8591: address `0x48`, I2C bus 1, probe on AIN0, powered from 3.3 V.
@@ -84,13 +84,13 @@ This changes the current README rule, where an uncertain Healthy leaf gives "Not
 
 | Topic | Publisher | QoS |
 | --- | --- | --- |
-| `plant/pi-a/telemetry/raw` | Pi A | 0 |
-| `plant/pi-a/telemetry/features` | Pi A | 1 |
-| `plant/pi-a/status` | Pi A | 1 |
-| `plant/pi-b/status` | Pi B | 1 |
-| `plant/pi-b/command` | Pi B | 1 |
+| `plant/sense/telemetry/raw` | Sense node | 0 |
+| `plant/sense/telemetry/features` | Sense node | 1 |
+| `plant/sense/status` | Sense node | 1 |
+| `plant/decide/status` | Decide node | 1 |
+| `plant/decide/command` | Decide node | 1 |
 
-ACLs: `pi-a` may publish to `plant/pi-a/#` and subscribe to `plant/pi-b/command`. `pi-b` may subscribe to `plant/pi-a/#` and publish to `plant/pi-b/#`.
+ACLs: `sense` may publish to `plant/sense/#` and subscribe to `plant/decide/command`. `decide` may subscribe to `plant/sense/#` and publish to `plant/decide/#`.
 
 ### Offline behaviour
 
@@ -146,7 +146,7 @@ All ten are mandatory, and both students must contribute to every one. Evidence 
 - [~] QoS settings
 - [~] In-memory buffer, maximum 100 messages
 - [~] Reconnect with exponential back-off (suggest 1 s to 60 s with jitter)
-- [ ] Visible offline indicator
+- [~] Visible offline indicator
 - [ ] MQTT justified against HTTP or CoAP
 
 ### R5 Context awareness
@@ -169,7 +169,7 @@ All ten are mandatory, and both students must contribute to every one. Evidence 
 
 ### R7 Interface
 - [~] Flask dashboard: readings with units, data age, prediction, state, device status
-- [ ] LED matrix feedback
+- [~] LED matrix feedback
 - [ ] Joystick control with keyboard equivalents on the dashboard
 - [ ] State recognition accuracy tested and reported
 - [ ] Override success rate tested and reported
@@ -177,15 +177,15 @@ All ten are mandatory, and both students must contribute to every one. Evidence 
 ### R8 Cybersecurity
 - [~] Unique credentials per device
 - [~] Mutual TLS with certificate verification
-- [ ] Anonymous access disabled
-- [ ] Least-privilege topic ACLs
-- [ ] Secrets in environment variables or an untracked config file
+- [~] Anonymous access disabled
+- [~] Least-privilege topic ACLs
+- [~] Secrets in environment variables or an untracked config file
 - [ ] Rejection tested: unauthorised client
 - [ ] Rejection tested: invalid certificate
 - [~] Rejection tested: malformed command
 
 ### R9 Benchmarking
-Rules: at least 3 independent runs of 200 messages per condition. One sender-side `time.monotonic()` clock, same method in every run. For message latency, Pi B echoes each message and Pi A times the round trip, so QoS 0 and 1 are measured alike. For inference, time on Pi B with the same clock method for every model. Keep all raw logs and scripts.
+Rules: at least 3 independent runs of 200 messages per condition. One sender-side `time.monotonic()` clock, same method in every run. For message latency, the decide node echoes each message and the sense node times the round trip, so QoS 0 and 1 are measured alike. For inference, time on the decide node with the same clock method for every model. Keep all raw logs and scripts.
 
 - [ ] QoS 0 against QoS 1
 - [ ] Raw against derived-feature telemetry
@@ -268,15 +268,15 @@ Count only `[x]` as complete. Item counts show remaining work, not marks.
 | R1 | 0 | 4 | 5 |
 | R2 | 0 | 2 | 5 |
 | R3 | 0 | 4 | 5 |
-| R4 | 0 | 4 | 6 |
+| R4 | 0 | 5 | 6 |
 | R5 | 0 | 4 | 5 |
 | R6 | 0 | 1 | 7 |
-| R7 | 0 | 1 | 5 |
-| R8 | 0 | 3 | 8 |
+| R7 | 0 | 2 | 5 |
+| R8 | 0 | 6 | 8 |
 | R9 | 0 | 0 | 6 |
 | R10 | 0 | 0 | 4 |
 | Deliverables | 0 | 1 | 19 |
-| **All** | **0** | **24** | **75** |
+| **All** | **0** | **29** | **75** |
 
 **Verified completion: 0%**
 
@@ -303,3 +303,6 @@ Count only `[x]` as complete. Item counts show remaining work, not marks.
 | --- | --- |
 | 16 Dec 2026 | First version, from the brief, the current README and team answers. Drafted with generative AI (Claude): add to `docs/ai_use.md`. Code not yet inspected. |
 | 16 Dec 2026 | Added state engine, CSV quality metadata, MQTT buffering/backoff and security validation, plus a Flask status/override dashboard. Added 21-test unit coverage. No hardware evidence collected. |
+| 16 Dec 2026 | Added `docs/deployment.md` with Pi A/Pi B code placement, verified current commands, and explicit two-Pi integration blockers. Linked it from README. No hardware deployment performed. |
+| 16 Dec 2026 | Added `sense` sensor-publisher and `decide` inference/dashboard MQTT runtimes, TLS-enforced client setup, Mosquitto TLS/ACL examples, role-specific launcher dependencies, and telemetry validation. Unit suite: 25 passing; no physical Pi or broker validation. |
+| 16 Dec 2026 | Standardized user-facing node names as `sense` and `decide` in commands, MQTT topics, ACL identities, tests, and deployment documentation. Pi A/Pi B remain physical hardware labels only. |

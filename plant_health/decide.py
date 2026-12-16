@@ -56,6 +56,10 @@ class StateEngine:
         self._override_state: str | None = None
         self._override_until = 0.0
 
+    @property
+    def override_active(self) -> bool:
+        return self._override_state is not None and time.time() < self._override_until
+
     def set_override(self, state: str, now: float | None = None) -> bool:
         if state not in ("HEALTHY", "NEEDS_ATTENTION", "UNKNOWN"):
             return False
@@ -96,6 +100,10 @@ class StateEngine:
         ):
             desired = "UNKNOWN"
             reason = "Required reading missing or stale"
+            self.current = desired
+            self._candidate = None
+            self._candidate_count = 0
+            return StateResult(desired, reason)
         elif moisture_class in ("Dry", "Wet"):
             desired = "NEEDS_ATTENTION"
             reason = f"Moisture is {moisture_class}"

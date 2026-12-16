@@ -37,22 +37,7 @@ def ensure_layout(home: Path) -> None:
     csv_path = moisture_csv(home)
     if not csv_path.exists():
         with csv_path.open("w", newline="") as handle:
-            csv.DictWriter(handle, fieldnames=CSV_FIELDS).writeheader()
-    else:
-        with csv_path.open(newline="") as handle:
-            reader = csv.DictReader(handle)
-            fieldnames = reader.fieldnames or []
-            rows = list(reader)
-        missing = [name for name in CSV_FIELDS if name not in fieldnames]
-        if missing:
-            with csv_path.open("w", newline="") as handle:
-                writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS)
-                writer.writeheader()
-                for row in rows:
-                    writer.writerow({
-                        key: "" if row.get(key) is None else row.get(key, "")
-                        for key in CSV_FIELDS
-                    })
+            csv.DictWriter(handle, fieldnames=CSV_FIELDS, lineterminator="\n").writeheader()
     split_path(home).parent.mkdir(parents=True, exist_ok=True)
 
 
@@ -100,7 +85,7 @@ def write_moisture_rows(home: Path, rows: list[dict[str, str]]) -> None:
     ensure_layout(home)
     path = moisture_csv(home)
     with path.open("w", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS)
+        writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS, lineterminator="\n")
         writer.writeheader()
         for row in rows:
             writer.writerow({key: "" if row.get(key) is None else row.get(key, "") for key in CSV_FIELDS})
@@ -130,9 +115,28 @@ def fill_moisture_percents(home: Path) -> None:
 def append_moisture_row(home: Path, row: dict[str, str]) -> None:
     ensure_layout(home)
     path = moisture_csv(home)
+    _upgrade_moisture_csv(home)
     with path.open("a", newline="") as handle:
-        writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS)
+        writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS, lineterminator="\n")
         writer.writerow({key: "" if row.get(key) is None else row.get(key, "") for key in CSV_FIELDS})
+
+
+def _upgrade_moisture_csv(home: Path) -> None:
+    path = moisture_csv(home)
+    with path.open(newline="") as handle:
+        reader = csv.DictReader(handle)
+        fieldnames = reader.fieldnames or []
+        rows = list(reader)
+    if all(name in fieldnames for name in CSV_FIELDS):
+        return
+    with path.open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS, lineterminator="\n")
+        writer.writeheader()
+        for row in rows:
+            writer.writerow({
+                key: "" if row.get(key) is None else row.get(key, "")
+                for key in CSV_FIELDS
+            })
 
 
 def load_json(path: Path, default):

@@ -7,3 +7,25 @@
 - **Files affected:** `PROJECT_PLAN.md`, `README.md`, `requirements.txt`, `plant_health/collect.py`, `plant_health/config.py`, `plant_health/data_layout.py`, `plant_health/decide.py`, `plant_health/live.py`, `plant_health/dashboard.py`, `plant_health/mqtt_link.py`, `plant_health/mqtt_security.py`, `plant_health/__main__.py`, and `tests/test_pipeline.py`.
 - **How checked:** Ran both unit suites with `.venv/bin/python -m unittest tests/test_pipeline.py tests/test_corners.py`; all 21 tests passed in this environment.
 - **Limitations:** No Raspberry Pi hardware, broker, certificates, sensor, camera, or network evidence was produced.
+
+## 16 December 2026 — deployment documentation
+
+- **Tool:** GitHub Copilot CLI.
+- **Prompt/export:** Create a step-by-step deployment guide for both Raspberry Pis, including code placement.
+- **Files affected:** `docs/deployment.md`, `README.md`, and `PROJECT_PLAN.md`.
+- **How checked:** Compared the guide's stated current status, module placement, and available commands with the repository code and `PROJECT_PLAN.md`. Documentation-only change; no hardware deployment was performed.
+
+## 16 December 2026 — two-Pi runtime
+
+- **Tool:** GitHub Copilot CLI.
+- **Prompt/export:** Implement a two-Raspberry-Pi system with sensor publishing on Pi A and inference, state handling, and dashboard on Pi B.
+- **Files affected:** `plant_health/mqtt_client.py`, `plant_health/mqtt_nodes.py`, `plant_health/mqtt_link.py`, `plant_health/mqtt_security.py`, `plant_health/dashboard.py`, `plant_health/decide.py`, `plant_health/data_layout.py`, `plant_health/__main__.py`, `run.sh`, `requirements-sense.txt`, `deploy/mosquitto/`, `tests/test_pipeline.py`, `tests/test_corners.py`, `README.md`, `docs/deployment.md`, and `PROJECT_PLAN.md`.
+- **How checked:** Ran both unit suites (25 tests), Python compile checks, CLI help, and checked that the sensor launcher reaches its missing-configuration error without installing/loading the inference stack. Verified normal startup does not rewrite the tracked readings CSV.
+- **Limitations:** No physical Pi, live Mosquitto broker, certificate set, or network-interruption test was available. Hardware evidence is still required before marking plan items complete.
+
+## 16 December 2026 — node role names
+
+- **Tool:** GitHub Copilot CLI.
+- **Prompt/export:** Replace confusing Pi A/Pi B runtime names with role-oriented names.
+- **Files affected:** `plant_health/__main__.py`, `plant_health/mqtt_nodes.py`, `plant_health/mqtt_link.py`, `plant_health/mqtt_security.py`, `plant_health/mqtt_client.py`, `plant_health/collect.py`, `run.sh`, `requirements-sense.txt`, `deploy/mosquitto/acl.example`, `tests/test_pipeline.py`, `README.md`, `docs/deployment.md`, and `PROJECT_PLAN.md`.
+- **How checked:** Searched for old runtime identifiers across the repository; ran both unit suites and CLI help for the renamed commands.

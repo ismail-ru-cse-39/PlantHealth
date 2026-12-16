@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 from PIL import Image
@@ -18,14 +19,16 @@ from plant_health.data_layout import (
     load_split,
     raw_to_percent,
     read_moisture_rows,
+    ensure_layout,
     update_split,
 )
-from plant_health.decide import StateEngine, final_decision
+from plant_health.decide import StateEngine, StateResult, final_decision
 from plant_health.live import run_live
 from plant_health.moisture_model import fit_moisture, predict_moisture
 from plant_health.mqtt_link import MQTTLink
 from plant_health.mqtt_security import validate_command, validate_mqtt_credentials
 from plant_health.dashboard import create_app
+from plant_health.mqtt_nodes import DecisionNodeService, parse_features
 from plant_health.sensors import MoistureReading
 
 
@@ -37,7 +40,7 @@ class MQTTLinkTests(unittest.TestCase):
     def test_buffer_limit_and_replay_timestamp(self):
         link = MQTTLink(max_buffer=100)
         for index in range(105):
-            link.publish("plant/pi-a/telemetry/raw", {"timestamp": index, "sequence": index}, qos=0)
+            link.publish("plant/sense/telemetry/raw", {"timestamp": index, "sequence": index}, qos=0)
         self.assertEqual(len(link.buffer), 100)
         oldest = json.loads(link.buffer[0][1])
         self.assertEqual(oldest["sequence"], 5)
@@ -68,6 +71,98 @@ class MQTTLinkTests(unittest.TestCase):
             validate_command(json.dumps({"state": "EXIT", "duration_seconds": 30}))
         command = validate_command(json.dumps({"state": "HEALTHY", "duration_seconds": 30}))
         self.assertEqual(command["state"], "HEALTHY")
+
+
+class MQTTProtocolTests(unittest.TestCase):
+    def test_feature_payload_validation_and_replay_rejection(self):
+        now = 1_797_441_600.0
+        payload = {
+            "device_id": "sense",
+            "sequence": 7,
+            "timestamp": "2026-12-16T14:00:00+00:00",
+            "moisture_raw": 120,
+            "moisture_pct": 45.5,
+            "delta_pct": -1.5,
+            "air_temp_c": None,
+            "air_humidity_pct": 52,
+        }
+        reading = parse_features(json.dumps(payload), received_at=now)
+        self.assertEqual(reading.device_id, "sense")
+        self.assertEqual(reading.sequence, 7)
+        self.assertIsNone(reading.air_temp_c)
+
+        payload["buffered"] = True
+        self.assertIsNone(parse_features(json.dumps(payload), received_at=now))
+        payload["buffered"] = False
+        payload["moisture_pct"] = 120
+        with self.assertRaises(ValueError):
+            parse_features(json.dumps(payload), received_at=now)
+
+    def test_decide_runtime_ignores_replay_and_expires_to_unknown(self):
+        class PublishInfo:
+            rc = 0
+
+        class FakeClient:
+            def __init__(self):
+                self.published = []
+
+            def publish(self, topic, payload, qos, **kwargs):
+                self.published.append((topic, json.loads(payload), qos))
+                return PublishInfo()
+
+        with tempfile.TemporaryDirectory(prefix="plant-health-pib-") as directory:
+            home = Path(directory)
+            ensure_layout(home)
+            clock = [datetime(2026, 12, 16, 14, 0, tzinfo=timezone.utc).timestamp()]
+            client = FakeClient()
+            service = DecisionNodeService.__new__(DecisionNodeService)
+            service.home = home
+            service.client = client
+            service.camera = lambda: _image((20, 140, 20))
+            service.now = lambda: clock[0]
+            service.leaf_interval = 600
+            service.calibration = {"dry_raw": 200, "wet_raw": 0}
+            service.leaf_model = object()
+            service.threshold = 0.6
+            service.moisture_model = object()
+            service._predict_leaf = lambda model, image: ("Healthy", 0.95, {})
+            service._predict_moisture = lambda model, percent, delta, temp, humidity: ("Adequate", {})
+            service.engine = StateEngine(hysteresis=3)
+            service.latest = None
+            service.last_leaf = None
+            service.last_leaf_at = None
+            service.last_moisture_class = None
+            service.last_sequence = {}
+            service.last_state = "UNKNOWN"
+            service.last_result = StateResult("UNKNOWN", "Required reading missing or stale")
+            service.expected_device_id = "sense"
+
+            for sequence in (1, 2, 3):
+                payload = {
+                    "device_id": "sense",
+                    "sequence": sequence,
+                    "timestamp": datetime.fromtimestamp(clock[0], timezone.utc).isoformat(),
+                    "moisture_raw": 100,
+                    "moisture_pct": 50,
+                    "delta_pct": 0,
+                    "air_temp_c": 20,
+                    "air_humidity_pct": 50,
+                }
+                service.process_payload(json.dumps(payload))
+            self.assertEqual(service.engine.current, "HEALTHY")
+
+            replay = {
+                **payload,
+                "sequence": 4,
+                "buffered": True,
+            }
+            service.process_payload(json.dumps(replay))
+            self.assertEqual(service.last_sequence["sense"], 3)
+
+            clock[0] += 16
+            service.refresh()
+            self.assertEqual(service.engine.current, "UNKNOWN")
+            self.assertTrue(any(topic == "plant/decide/status" for topic, _, _ in client.published))
 
 
 class DecisionTests(unittest.TestCase):
@@ -159,6 +254,23 @@ class DashboardTests(unittest.TestCase):
             )
             self.assertEqual(override.status_code, 200)
             self.assertEqual(override.get_json()["state"], "HEALTHY")
+
+    def test_dashboard_sends_override_to_runtime_and_rejects_long_duration(self):
+        calls = []
+        with tempfile.TemporaryDirectory(prefix="plant-health-dashboard-") as directory:
+            app = create_app(Path(directory), on_override=lambda state, duration: calls.append((state, duration)))
+            client = app.test_client()
+            response = client.post(
+                "/api/override",
+                json={"state": "NEEDS_ATTENTION", "duration_seconds": 30},
+            )
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(calls, [("NEEDS_ATTENTION", 30)])
+            rejected = client.post(
+                "/api/override",
+                json={"state": "HEALTHY", "duration_seconds": 31},
+            )
+            self.assertEqual(rejected.status_code, 400)
 
 
 class ProjectTests(unittest.TestCase):

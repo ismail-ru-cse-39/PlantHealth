@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 import ssl
 from pathlib import Path
 
@@ -50,13 +51,23 @@ def validate_command(payload: str) -> dict:
     duration = command.get("duration_seconds")
     if state not in ALLOWED_STATES:
         raise ValueError("Command state is not allowed.")
-    if not isinstance(duration, (int, float)) or isinstance(duration, bool) or duration < 0:
-        raise ValueError("Command duration_seconds must be a non-negative number.")
+    if (
+        not isinstance(duration, (int, float))
+        or isinstance(duration, bool)
+        or not math.isfinite(duration)
+        or duration < 0
+        or duration > 30
+    ):
+        raise ValueError("Command duration_seconds must be between 0 and 30.")
     return command
 
 
 MOSQUITTO_ACL_TEMPLATE = """\
-topic read plant/pi-a/#
-topic write plant/pi-b/status
-topic read plant/pi-b/command
+user sense
+topic write plant/sense/#
+topic read plant/decide/command
+
+user decide
+topic read plant/sense/#
+topic write plant/decide/#
 """

@@ -3,11 +3,8 @@ from __future__ import annotations
 import argparse
 import sys
 
-from .collect import collect_sample
-from .commands import test_project, train_project
 from .config import project_home
 from .data_layout import ensure_layout
-from .live import run_live
 
 USAGE = """
 Plant health on the Raspberry Pi. You only run these commands.
@@ -33,6 +30,11 @@ Add more photographs or rows in that same layout, then:
   ./run.sh test
 
 Train and test pick up whatever is in the data folder. The code stays as it is.
+
+Two-node runtime:
+  ./run.sh sense
+  ./run.sh decide
+
 """.strip()
 
 
@@ -55,6 +57,11 @@ def main(argv: list[str] | None = None) -> int:
     dashboard.add_argument("--host", default="127.0.0.1")
     dashboard.add_argument("--port", type=int, default=5000)
 
+    sense = sub.add_parser("sense", help="Run the sensor MQTT publisher.")
+    decide = sub.add_parser("decide", help="Run the MQTT decision service and dashboard.")
+    decide.add_argument("--dashboard-host", default="127.0.0.1")
+    decide.add_argument("--dashboard-port", type=int, default=5000)
+
     args = parser.parse_args(argv)
     if not args.command:
         print(USAGE)
@@ -63,8 +70,10 @@ def main(argv: list[str] | None = None) -> int:
     ensure_layout(home)
     try:
         if args.command == "live":
+            from .live import run_live
             run_live(home, once=args.once)
         elif args.command == "collect":
+            from .collect import collect_sample
             saved = collect_sample(home, leaf_label=args.leaf or None, moisture_label=args.moisture or None)
             print(f"Saved {saved['id']}")
             if saved["image"]:
@@ -74,12 +83,20 @@ def main(argv: list[str] | None = None) -> int:
                 shown = "not calibrated yet" if percent is None else f"{percent:.0f}%"
                 print(f"Moisture {saved['moisture_label']} {shown}")
         elif args.command == "train":
+            from .commands import train_project
             train_project(home, epochs=args.epochs)
         elif args.command == "test":
+            from .commands import test_project
             test_project(home)
         elif args.command == "dashboard":
             from .dashboard import create_app
             create_app(home).run(host=args.host, port=args.port)
+        elif args.command == "sense":
+            from .mqtt_nodes import run_sense_node
+            run_sense_node(home)
+        elif args.command == "decide":
+            from .mqtt_nodes import run_decide_node
+            run_decide_node(home, args.dashboard_host, args.dashboard_port)
     except (RuntimeError, ValueError, FileNotFoundError) as exc:
         print(exc)
         return 1

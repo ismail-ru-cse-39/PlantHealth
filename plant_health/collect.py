@@ -50,7 +50,7 @@ def collect_sample(
         image = capture_image()
     stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S_%f")
     sample_id = stamp
-    device_id = os.environ.get("PLANT_HEALTH_DEVICE_ID", "PI-A")
+    device_id = os.environ.get("PLANT_HEALTH_DEVICE_ID", "local")
     session_id = os.environ.get("PLANT_HEALTH_SESSION_ID", sample_id[:8])
     source = "manual"
     if sensor_source:

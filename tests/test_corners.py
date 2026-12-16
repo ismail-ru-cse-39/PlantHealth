@@ -15,6 +15,7 @@ from plant_health.commands import test_project, train_project
 from plant_health.data_layout import (
     append_moisture_row,
     data_file,
+    ensure_layout,
     list_leaf_images,
     load_calibration,
     load_split,
@@ -105,6 +106,22 @@ class CornerTests(unittest.TestCase):
         self.assertEqual([sample["id"] for sample in samples], ["same", "same-2"])
         update_split(self.home)
         self.assertIn("same-2", load_split(self.home)["moisture"])
+
+    def test_existing_csv_is_not_rewritten_until_append(self):
+        readings = self.home / "data" / "moisture" / "readings.csv"
+        readings.parent.mkdir(parents=True, exist_ok=True)
+        legacy = (
+            "id,timestamp,image,moisture_raw,moisture_pct,air_temp_c,air_humidity_pct,leaf_label,moisture_label\n"
+            "old,2026-01-01T00:00:00,,100,50,20,40,,Adequate\n"
+        )
+        readings.write_text(legacy)
+        ensure_layout(self.home)
+        self.assertEqual(readings.read_text(), legacy)
+
+        append_moisture_row(self.home, {"id": "new", "timestamp": "2026-01-01T00:05:00"})
+        rows = read_moisture_rows(self.home)
+        self.assertEqual([row["id"] for row in rows], ["old", "new"])
+        self.assertIn("device_id", rows[-1])
 
     def test_unknown_folder_png_and_corrupt_image(self):
         notes = self.home / "data" / "leaf" / "notes"
