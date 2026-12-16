@@ -178,11 +178,11 @@ sudo install -o root -g mosquitto -m 644 /tmp/broker.crt /etc/mosquitto/certs/br
 sudo chown root:mosquitto /etc/mosquitto/certs/broker.key
 sudo chmod 640 /etc/mosquitto/certs/broker.key
 sudo install -o "$RUNTIME_USER" -g "$RUNTIME_GROUP" -m 644 /root/plant-health-ca/ca.crt /etc/plant-health/certs/ca.crt
-install -o "$RUNTIME_USER" -g "$RUNTIME_GROUP" -m 644 /tmp/decide.crt /etc/plant-health/certs/decide.crt
+sudo install -o "$RUNTIME_USER" -g "$RUNTIME_GROUP" -m 644 /tmp/decide.crt /etc/plant-health/certs/decide.crt
 chmod 600 /etc/plant-health/certs/decide.key
 
-openssl x509 -in /etc/mosquitto/certs/broker.crt -noout -checkhost "$BROKER_DNS"
-openssl verify -purpose sslserver \
+sudo openssl x509 -in /etc/mosquitto/certs/broker.crt -noout -checkhost "$BROKER_DNS"
+sudo openssl verify -purpose sslserver \
   -CAfile /etc/mosquitto/certs/ca.crt /etc/mosquitto/certs/broker.crt
 openssl verify -purpose sslclient \
   -CAfile /etc/plant-health/certs/ca.crt /etc/plant-health/certs/decide.crt
@@ -190,7 +190,7 @@ openssl verify -purpose sslclient \
 
 ### Pi A — sense client certificate
 
-Run on Pi A as the account that will run `./run.sh sense`. Replace `pi` and `pi-b.local` in the transfer variables with the actual Pi B SSH username and hostname.
+Run on Pi A as the account that will run `./run.sh sense`. `PI_B_USER` is Pi B's Linux login username; `PI_B_HOST` is a name or IP address reachable from Pi A. If the hostname does not resolve, use Pi B's LAN IP for this SSH file transfer.
 
 ```bash
 RUNTIME_USER="$(id -un)"
@@ -207,11 +207,11 @@ openssl req -new \
   -addext "extendedKeyUsage=clientAuth"
 
 PI_B_USER=pi
-PI_B_HOST=pi-b.local
+PI_B_HOST=192.168.1.50
 scp /tmp/sense.csr "$PI_B_USER@$PI_B_HOST:/tmp/sense.csr"
 ```
 
-After Pi B receives `/tmp/sense.csr`, run these commands on Pi B. Then replace `pi` and `pi-a.local` with Pi A's SSH username and hostname to send back only the public certificate and CA certificate:
+After Pi B receives `/tmp/sense.csr`, run these commands on Pi B. Then replace `pi` and `192.168.1.51` with Pi A's SSH username and LAN IP to send back only the public certificate and CA certificate:
 
 ```bash
 sudo openssl x509 -req \
@@ -222,10 +222,11 @@ sudo openssl x509 -req \
   -out /tmp/sense.crt \
   -days 825 -sha256 -copy_extensions copy
 sudo install -m 644 /root/plant-health-ca/ca.crt /tmp/plant-health-ca.crt
+sudo install -m 644 /tmp/sense.crt /tmp/sense-public.crt
 
 PI_A_USER=pi
-PI_A_HOST=pi-a.local
-scp /tmp/sense.crt /tmp/plant-health-ca.crt "$PI_A_USER@$PI_A_HOST:/tmp/"
+PI_A_HOST=192.168.1.51
+scp /tmp/sense-public.crt /tmp/plant-health-ca.crt "$PI_A_USER@$PI_A_HOST:/tmp/"
 ```
 
 After Pi A receives the two files, install and verify them:
@@ -243,6 +244,13 @@ openssl verify -purpose sslclient \
 ```
 
 The private keys stay on their respective Pis. The CA private key stays at `/root/plant-health-ca/ca.key` on Pi B; never copy it to Pi A or the repository. Required application paths are `/etc/mosquitto/certs/{ca.crt,broker.crt,broker.key}` on Pi B, `/etc/plant-health/certs/{ca.crt,decide.crt,decide.key}` on Pi B, and `/etc/plant-health/certs/{ca.crt,sense.crt,sense.key}` on Pi A.
+
+The IP addresses above are examples for SSH file transfer; replace them with each Pi's actual LAN IP. For MQTT, `PLANT_HEALTH_MQTT_HOST` must still match the DNS SAN in `broker.crt`. If that name (for example, `pi-b.local`) does not resolve on the Pis, reserve Pi B's IP in the router and add a matching hosts entry on both Pis, replacing the example IP:
+
+```bash
+echo "192.168.1.50 pi-b.local" | sudo tee -a /etc/hosts
+getent hosts pi-b.local
+```
 
 ### Configure Mosquitto on Pi B
 

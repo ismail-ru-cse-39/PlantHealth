@@ -35,4 +35,4 @@
 - **Tool:** GitHub Copilot CLI.
 - **Prompt/export:** Document a quick, self-managed local CA workflow for the private two-Pi deployment, with Pi B first and Pi A second.
 - **Files affected:** `docs/deployment.md`.
-- **How checked:** Reviewed command ordering, certificate paths, and file permissions against the Mosquitto example and runtime configuration; `git diff --check` passed. Certificate commands still need to be run on the physical Pis.
+- **How checked:** Reviewed command ordering, certificate paths, and file permissions against the Mosquitto example and runtime configuration; tested the OpenSSL signing and verification options with temporary certificates; `git diff --check` passed. Certificate commands still need to be run on the physical Pis.

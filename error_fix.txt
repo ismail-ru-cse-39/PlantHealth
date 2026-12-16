@@ -1,0 +1,92 @@
+PlantHealth two-Pi certificate and SSH troubleshooting
+
+1. Missing certificate files
+
+The install commands can only install files that have already been created. On
+Pi B, check that the local CA workflow has produced the expected files:
+
+  sudo ls -l /tmp/broker.crt /tmp/decide.crt /root/plant-health-ca/ca.crt
+
+If a file is missing, stop and complete the earlier certificate-generation
+step. Do not copy a private key to create a missing certificate.
+
+2. Permission denied for certificate files
+
+The signing commands run with sudo can create root-owned certificate files.
+Use sudo to install them into the role-specific certificate directory. On Pi B:
+
+  RUNTIME_USER="$(id -un)"
+  RUNTIME_GROUP="$(id -gn)"
+  sudo install -o "$RUNTIME_USER" -g "$RUNTIME_GROUP" -m 644 \
+    /tmp/decide.crt /etc/plant-health/certs/decide.crt
+  sudo install -o "$RUNTIME_USER" -g "$RUNTIME_GROUP" -m 644 \
+    /root/plant-health-ca/ca.crt /etc/plant-health/certs/ca.crt
+  chmod 600 /etc/plant-health/certs/decide.key
+
+Mosquitto's certificate directory is restricted to root and the mosquitto
+group. Use sudo when inspecting or verifying those files:
+
+  sudo openssl x509 -in /etc/mosquitto/certs/broker.crt \
+    -noout -checkhost pi-b.local
+  sudo openssl verify -purpose sslserver \
+    -CAfile /etc/mosquitto/certs/ca.crt \
+    /etc/mosquitto/certs/broker.crt
+
+3. "Could not resolve hostname" during scp
+
+The scp destination has two parts: the SSH login username and the Pi B host.
+If the hostname (for example, qudrat) does not resolve, use Pi B's LAN IP for
+the file transfer:
+
+  # On Pi B, find the login username and LAN IP:
+  whoami
+  hostname -I
+
+  # On Pi A, replace the example values:
+  PI_B_USER=pi
+  PI_B_IP=192.168.1.50
+  scp /tmp/sense.csr "$PI_B_USER@$PI_B_IP:/tmp/sense.csr"
+
+The IP is for SSH file transfer. For MQTT, PLANT_HEALTH_MQTT_HOST must still
+match the DNS SAN in broker.crt and resolve to Pi B.
+
+4. "No route to host"
+
+On both Pis, check their network addresses and routes:
+
+  hostname -I
+  ip route
+
+Choose Pi B's Wi-Fi or Ethernet LAN IPv4 address, not a loopback, link-local,
+or Docker address. From Pi A, test the route:
+
+  ip route get 192.168.1.50
+  ping -c 3 192.168.1.50
+
+Replace the example IP with Pi B's actual LAN IP. Connect both Pis to the same
+non-guest network and check that wireless client isolation is disabled. A USB
+drive can be used to transfer the public CSR and certificates if network
+connectivity is unavailable; never transfer the private key.
+
+5. "Connection refused" during scp or ssh
+
+Pi B is reachable, but its SSH server is not accepting connections. On Pi B:
+
+  sudo apt update
+  sudo apt install -y openssh-server
+  sudo systemctl enable --now ssh
+  sudo systemctl status ssh --no-pager
+  sudo ss -ltnp | grep ':22'
+
+Then retry from Pi A using Pi B's actual login username and LAN IP:
+
+  PI_B_USER=pi
+  PI_B_IP=192.168.1.50
+  scp /tmp/sense.csr "$PI_B_USER@$PI_B_IP:/tmp/sense.csr"
+
+If SSH is active and listening but connections are still refused, check
+whether a firewall is rejecting port 22.
+
+Keep all private keys and password files out of the repository. The CA private
+key stays on Pi B; the sense and decide private keys stay on their respective
+Pis. Only CSRs and public certificates may be transferred.
