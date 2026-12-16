@@ -112,16 +112,109 @@ Do not retrain on Pi B as part of deployment. Preserve the existing test split a
 
 Keep `data/moisture/calibration.json` identical on both nodes. The trained model files are required only on the decide node.
 
-## 3. Configure Mosquitto on Pi B
+## 3. Provision TLS certificates and configure Mosquitto
 
-Install the broker:
+Use the team's approved CA to sign the CSRs below. Generate each private key on the Pi that will use it; transfer only the CSR to the CA team. Never transfer or commit a private key. Ask the CA team for a broker certificate with `serverAuth` and the requested DNS SAN, plus client certificates with `clientAuth`. If the CA uses an intermediate, install the CA-provided trust bundle and include the required intermediate chain with the broker certificate.
+
+### Pi B — broker and decide client certificates (do this first)
+
+Replace `pi-b.local` with Pi B's stable DNS hostname. Use this same name in `PLANT_HEALTH_MQTT_HOST` on both Pis.
+
+Run these commands on Pi B as the account that will run `./run.sh decide`:
 
 ```bash
+sudo apt update
 sudo apt install -y mosquitto mosquitto-clients
-sudo mkdir -p /etc/mosquitto/certs
+
+BROKER_DNS=pi-b.local
+RUNTIME_USER="$(id -un)"
+RUNTIME_GROUP="$(id -gn)"
+
+sudo install -d -o root -g mosquitto -m 750 /etc/mosquitto/certs
+sudo install -d -o "$RUNTIME_USER" -g "$RUNTIME_GROUP" -m 700 /etc/plant-health/certs
+
+sudo sh -c 'umask 077; openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out /etc/mosquitto/certs/broker.key'
+sudo openssl req -new \
+  -key /etc/mosquitto/certs/broker.key \
+  -out /tmp/broker.csr \
+  -subj "/CN=$BROKER_DNS" \
+  -addext "subjectAltName=DNS:$BROKER_DNS"
+
+umask 077
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 \
+  -out /etc/plant-health/certs/decide.key
+openssl req -new \
+  -key /etc/plant-health/certs/decide.key \
+  -out /tmp/decide.csr \
+  -subj "/CN=decide"
 ```
 
-Provision a team-approved CA certificate, a broker certificate whose DNS SAN matches the Pi B hostname, and a broker private key in `/etc/mosquitto/certs/`. Provision separate CA-signed client certificates and private keys for Pi A and Pi B under `/etc/plant-health/certs/` on their respective Pis. Keep all private keys and password files out of the repository. The sample config expects `/etc/mosquitto/certs/ca.crt`, `broker.crt`, and `broker.key`.
+Send `/tmp/broker.csr` and `/tmp/decide.csr` to the CA team through its approved process. Request a broker certificate whose DNS SAN is exactly `$BROKER_DNS` and whose EKU is `serverAuth`; request a client certificate for `decide` with EKU `clientAuth`. Have the CA return the public certificates and its CA trust bundle. Stage the returned files as `/tmp/broker.crt`, `/tmp/decide.crt`, and `/tmp/plant-health-ca.crt`, then install them:
+
+```bash
+sudo install -o root -g mosquitto -m 644 /tmp/plant-health-ca.crt /etc/mosquitto/certs/ca.crt
+sudo install -o root -g mosquitto -m 644 /tmp/broker.crt /etc/mosquitto/certs/broker.crt
+sudo chown root:mosquitto /etc/mosquitto/certs/broker.key
+sudo chmod 640 /etc/mosquitto/certs/broker.key
+
+RUNTIME_USER="$(id -un)"
+RUNTIME_GROUP="$(id -gn)"
+install -o "$RUNTIME_USER" -g "$RUNTIME_GROUP" -m 644 \
+  /tmp/plant-health-ca.crt /etc/plant-health/certs/ca.crt
+install -o "$RUNTIME_USER" -g "$RUNTIME_GROUP" -m 644 \
+  /tmp/decide.crt /etc/plant-health/certs/decide.crt
+chmod 600 /etc/plant-health/certs/decide.key
+```
+
+Check the broker name, certificate usages, and trust chain:
+
+```bash
+BROKER_DNS=pi-b.local
+openssl x509 -in /etc/mosquitto/certs/broker.crt -noout -checkhost "$BROKER_DNS"
+openssl x509 -in /etc/mosquitto/certs/broker.crt -noout -ext subjectAltName -ext extendedKeyUsage
+openssl verify -purpose sslserver \
+  -CAfile /etc/mosquitto/certs/ca.crt /etc/mosquitto/certs/broker.crt
+openssl verify -purpose sslclient \
+  -CAfile /etc/plant-health/certs/ca.crt /etc/plant-health/certs/decide.crt
+```
+
+### Pi A — sense client certificate
+
+Run these commands on Pi A as the account that will run `./run.sh sense`:
+
+```bash
+RUNTIME_USER="$(id -un)"
+RUNTIME_GROUP="$(id -gn)"
+sudo install -d -o "$RUNTIME_USER" -g "$RUNTIME_GROUP" -m 700 /etc/plant-health/certs
+
+umask 077
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 \
+  -out /etc/plant-health/certs/sense.key
+openssl req -new \
+  -key /etc/plant-health/certs/sense.key \
+  -out /tmp/sense.csr \
+  -subj "/CN=sense"
+```
+
+Send `/tmp/sense.csr` to the CA team and request a `sense` client certificate with EKU `clientAuth`. Stage the returned files as `/tmp/sense.crt` and `/tmp/plant-health-ca.crt`, then install and verify them:
+
+```bash
+RUNTIME_USER="$(id -un)"
+RUNTIME_GROUP="$(id -gn)"
+install -o "$RUNTIME_USER" -g "$RUNTIME_GROUP" -m 644 \
+  /tmp/plant-health-ca.crt /etc/plant-health/certs/ca.crt
+install -o "$RUNTIME_USER" -g "$RUNTIME_GROUP" -m 644 \
+  /tmp/sense.crt /etc/plant-health/certs/sense.crt
+chmod 600 /etc/plant-health/certs/sense.key
+openssl verify -purpose sslclient \
+  -CAfile /etc/plant-health/certs/ca.crt /etc/plant-health/certs/sense.crt
+```
+
+After both sections are complete, the required paths are `/etc/mosquitto/certs/{ca.crt,broker.crt,broker.key}` on Pi B and `/etc/plant-health/certs/{ca.crt,sense.crt,sense.key}` on Pi A, plus `/etc/plant-health/certs/{ca.crt,decide.crt,decide.key}` on Pi B.
+
+### Configure Mosquitto on Pi B
+
+Keep all private keys and password files out of the repository. The broker config expects `/etc/mosquitto/certs/ca.crt`, `broker.crt`, and `broker.key`.
 
 Create unique broker passwords interactively (do not put them in command arguments):
 
@@ -135,8 +228,6 @@ Install the provided broker and ACL examples:
 ```bash
 sudo install -o root -g mosquitto -m 640 deploy/mosquitto/acl.example /etc/mosquitto/acl
 sudo install -o root -g root -m 644 deploy/mosquitto/mosquitto.conf.example /etc/mosquitto/conf.d/plant-health.conf
-sudo chown root:mosquitto /etc/mosquitto/certs/broker.key
-sudo chmod 640 /etc/mosquitto/certs/broker.key
 sudo chown root:mosquitto /etc/mosquitto/passwd
 sudo chmod 640 /etc/mosquitto/passwd
 sudo systemctl restart mosquitto

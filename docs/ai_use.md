@@ -29,3 +29,10 @@
 - **Prompt/export:** Replace confusing Pi A/Pi B runtime names with role-oriented names.
 - **Files affected:** `plant_health/__main__.py`, `plant_health/mqtt_nodes.py`, `plant_health/mqtt_link.py`, `plant_health/mqtt_security.py`, `plant_health/mqtt_client.py`, `plant_health/collect.py`, `run.sh`, `requirements-sense.txt`, `deploy/mosquitto/acl.example`, `tests/test_pipeline.py`, `README.md`, `docs/deployment.md`, and `PROJECT_PLAN.md`.
 - **How checked:** Searched for old runtime identifiers across the repository; ran both unit suites and CLI help for the renamed commands.
+
+## 16 December 2026 — CA certificate deployment steps
+
+- **Tool:** GitHub Copilot CLI.
+- **Prompt/export:** Document exact Pi B-first and Pi A-second commands for requesting and installing the broker and client certificates.
+- **Files affected:** `docs/deployment.md`.
+- **How checked:** Reviewed command ordering, certificate paths, and file permissions against the Mosquitto example and runtime configuration; `git diff --check` passed. Commands still require the team's CA and physical Pi verification.
