@@ -61,3 +61,10 @@
 - **How checked:** Compared the install paths with `docs/deployment.md` and the sense-public.crt name used by the Pi B copy step.
 - **Limitations:** The Pi A terminal traceback was not in errorA.txt. The install has not been confirmed on the Pi.
 
+## 16 December 2026 — Pi A step 2
+
+- **Tool:** Cursor.
+- **Prompt/export:** Wrote step 2 into solutionA.txt from the deployment start order.
+- **Files affected:** `solutionA.txt`.
+- **Limitations:** The live sense/decide run is not yet confirmed on the Pis.
+

@@ -9,6 +9,8 @@ set +a
 
 The file does not include a traceback. This command fails at startup when ca.crt, sense.crt, or sense.key under /etc/plant-health/certs/ is missing or is not a matching certificate and key. Pi B copied the public certificate as /tmp/sense-public.crt. Install that file. Do not install /tmp/sense.crt unless that path exists.
 
+Step 1. Install the Pi A certificate
+
 On Pi A:
 
 RUNTIME_USER="$(id -un)"
@@ -26,4 +28,30 @@ Wait until openssl verify prints OK.
 
 In /etc/plant-health/sense.env, PLANT_HEALTH_MQTT_HOST must be the DNS name in Pi B's broker certificate. PLANT_HEALTH_MQTT_PASSWORD must be the Mosquitto password for user sense, created on Pi B with mosquitto_passwd. It is not the Linux login password.
 
-Start ./run.sh decide on Pi B before ./run.sh sense on Pi A. Do not create the CA again.
+Do not create the CA again.
+
+Step 2. Start Pi B, then Pi A
+
+OK from openssl verify means the Pi A certificate is installed.
+
+On Pi B, in one terminal:
+
+sudo systemctl restart mosquitto
+sudo systemctl --no-pager --full status mosquitto
+cd ~/PlantHealth
+set -a
+. /etc/plant-health/decide.env
+set +a
+./run.sh decide
+
+Leave that process running. The status line must show active (running) before you start Pi A.
+
+On Pi A:
+
+cd ~/PlantHealth
+set -a
+. /etc/plant-health/sense.env
+set +a
+./run.sh sense
+
+In /etc/plant-health/sense.env, PLANT_HEALTH_MQTT_HOST must be the DNS name in Pi B's broker certificate. PLANT_HEALTH_MQTT_PASSWORD must be the Mosquitto password for user sense. It is not the Linux login password.
