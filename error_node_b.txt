@@ -1,101 +1,35 @@
-qudrat@qudrat:~/PlantHealth $ sudo journalctl -u mosquitto -b -n 100 --no-pager -o cat
-mosquitto.service: Scheduled restart job, restart counter is at 5.
-mosquitto.service: Start request repeated too quickly.
-mosquitto.service: Failed with result 'exit-code'.
-Failed to start mosquitto.service - Mosquitto MQTT Broker.
-Starting mosquitto.service - Mosquitto MQTT Broker...
-1797448987: Loading config file /etc/mosquitto/conf.d/plant-health.conf
-1797448987: Error: Duplicate persistence_location value in configuration.
-1797448987: Error found at /etc/mosquitto/conf.d/plant-health.conf:15.
-1797448987: Error found at /etc/mosquitto/mosquitto.conf:13.
-mosquitto.service: Main process exited, code=exited, status=3/NOTIMPLEMENTED
-mosquitto.service: Failed with result 'exit-code'.
-Failed to start mosquitto.service - Mosquitto MQTT Broker.
-mosquitto.service: Scheduled restart job, restart counter is at 1.
-Starting mosquitto.service - Mosquitto MQTT Broker...
-1797448987: Loading config file /etc/mosquitto/conf.d/plant-health.conf
-1797448987: Error: Duplicate persistence_location value in configuration.
-1797448987: Error found at /etc/mosquitto/conf.d/plant-health.conf:15.
-1797448987: Error found at /etc/mosquitto/mosquitto.conf:13.
-mosquitto.service: Main process exited, code=exited, status=3/NOTIMPLEMENTED
-mosquitto.service: Failed with result 'exit-code'.
-Failed to start mosquitto.service - Mosquitto MQTT Broker.
-mosquitto.service: Scheduled restart job, restart counter is at 2.
-Starting mosquitto.service - Mosquitto MQTT Broker...
-1797448988: Loading config file /etc/mosquitto/conf.d/plant-health.conf
-1797448988: Error: Duplicate persistence_location value in configuration.
-1797448988: Error found at /etc/mosquitto/conf.d/plant-health.conf:15.
-1797448988: Error found at /etc/mosquitto/mosquitto.conf:13.
-mosquitto.service: Main process exited, code=exited, status=3/NOTIMPLEMENTED
-mosquitto.service: Failed with result 'exit-code'.
-Failed to start mosquitto.service - Mosquitto MQTT Broker.
-mosquitto.service: Scheduled restart job, restart counter is at 3.
-Starting mosquitto.service - Mosquitto MQTT Broker...
-1797448988: Loading config file /etc/mosquitto/conf.d/plant-health.conf
-1797448988: Error: Duplicate persistence_location value in configuration.
-1797448988: Error found at /etc/mosquitto/conf.d/plant-health.conf:15.
-1797448988: Error found at /etc/mosquitto/mosquitto.conf:13.
-mosquitto.service: Main process exited, code=exited, status=3/NOTIMPLEMENTED
-mosquitto.service: Failed with result 'exit-code'.
-Failed to start mosquitto.service - Mosquitto MQTT Broker.
-mosquitto.service: Scheduled restart job, restart counter is at 4.
-Starting mosquitto.service - Mosquitto MQTT Broker...
-1797448988: Loading config file /etc/mosquitto/conf.d/plant-health.conf
-1797448988: Error: Duplicate persistence_location value in configuration.
-1797448988: Error found at /etc/mosquitto/conf.d/plant-health.conf:15.
-1797448988: Error found at /etc/mosquitto/mosquitto.conf:13.
-mosquitto.service: Main process exited, code=exited, status=3/NOTIMPLEMENTED
-mosquitto.service: Failed with result 'exit-code'.
-Failed to start mosquitto.service - Mosquitto MQTT Broker.
-mosquitto.service: Scheduled restart job, restart counter is at 5.
-mosquitto.service: Start request repeated too quickly.
-mosquitto.service: Failed with result 'exit-code'.
-Failed to start mosquitto.service - Mosquitto MQTT Broker.
-Starting mosquitto.service - Mosquitto MQTT Broker...
-1797449494: Loading config file /etc/mosquitto/conf.d/plant-health.conf
-1797449494: Error: Duplicate persistence_location value in configuration.
-1797449494: Error found at /etc/mosquitto/conf.d/plant-health.conf:15.
-1797449494: Error found at /etc/mosquitto/mosquitto.conf:13.
-mosquitto.service: Main process exited, code=exited, status=3/NOTIMPLEMENTED
-mosquitto.service: Failed with result 'exit-code'.
-Failed to start mosquitto.service - Mosquitto MQTT Broker.
-mosquitto.service: Scheduled restart job, restart counter is at 1.
-Starting mosquitto.service - Mosquitto MQTT Broker...
-1797449494: Loading config file /etc/mosquitto/conf.d/plant-health.conf
-1797449494: Error: Duplicate persistence_location value in configuration.
-1797449494: Error found at /etc/mosquitto/conf.d/plant-health.conf:15.
-1797449494: Error found at /etc/mosquitto/mosquitto.conf:13.
-mosquitto.service: Main process exited, code=exited, status=3/NOTIMPLEMENTED
-mosquitto.service: Failed with result 'exit-code'.
-Failed to start mosquitto.service - Mosquitto MQTT Broker.
-mosquitto.service: Scheduled restart job, restart counter is at 2.
-Starting mosquitto.service - Mosquitto MQTT Broker...
-1797449495: Loading config file /etc/mosquitto/conf.d/plant-health.conf
-1797449495: Error: Duplicate persistence_location value in configuration.
-1797449495: Error found at /etc/mosquitto/conf.d/plant-health.conf:15.
-1797449495: Error found at /etc/mosquitto/mosquitto.conf:13.
-mosquitto.service: Main process exited, code=exited, status=3/NOTIMPLEMENTED
-mosquitto.service: Failed with result 'exit-code'.
-Failed to start mosquitto.service - Mosquitto MQTT Broker.
-mosquitto.service: Scheduled restart job, restart counter is at 3.
-Starting mosquitto.service - Mosquitto MQTT Broker...
-1797449495: Loading config file /etc/mosquitto/conf.d/plant-health.conf
-1797449495: Error: Duplicate persistence_location value in configuration.
-1797449495: Error found at /etc/mosquitto/conf.d/plant-health.conf:15.
-1797449495: Error found at /etc/mosquitto/mosquitto.conf:13.
-mosquitto.service: Main process exited, code=exited, status=3/NOTIMPLEMENTED
-mosquitto.service: Failed with result 'exit-code'.
-Failed to start mosquitto.service - Mosquitto MQTT Broker.
-mosquitto.service: Scheduled restart job, restart counter is at 4.
-Starting mosquitto.service - Mosquitto MQTT Broker...
-1797449495: Loading config file /etc/mosquitto/conf.d/plant-health.conf
-1797449495: Error: Duplicate persistence_location value in configuration.
-1797449495: Error found at /etc/mosquitto/conf.d/plant-health.conf:15.
-1797449495: Error found at /etc/mosquitto/mosquitto.conf:13.
-mosquitto.service: Main process exited, code=exited, status=3/NOTIMPLEMENTED
-mosquitto.service: Failed with result 'exit-code'.
-Failed to start mosquitto.service - Mosquitto MQTT Broker.
-mosquitto.service: Scheduled restart job, restart counter is at 5.
-mosquitto.service: Start request repeated too quickly.
-mosquitto.service: Failed with result 'exit-code'.
-Failed to start mosquitto.service - Mosquitto MQTT Broker.
+qudrat@qudrat:~/PlantHealth $ sudo systemctl status mosquitto --no-pager
+● mosquitto.service - Mosquitto MQTT Broker
+     Loaded: loaded (/usr/lib/systemd/system/mosquitto.service; enabled; preset: enabled)
+     Active: active (running) since Wed 2026-12-16 20:19:14 GMT; 34s ago
+ Invocation: 819d75429de648cd9f396b68ef53da2e
+       Docs: man:mosquitto.conf(5)
+             man:mosquitto(8)
+    Process: 4195 ExecStartPre=/bin/mkdir -m 740 -p /var/log/mosquitto (code=exited, status=0/SUCCESS)
+    Process: 4197 ExecStartPre=/bin/chown mosquitto:mosquitto /var/log/mosquitto (code=exited, status=0/SUCCESS)
+    Process: 4199 ExecStartPre=/bin/mkdir -m 740 -p /run/mosquitto (code=exited, status=0/SUCCESS)
+    Process: 4201 ExecStartPre=/bin/chown mosquitto:mosquitto /run/mosquitto (code=exited, status=0/SUCCESS)
+   Main PID: 4203 (mosquitto)
+      Tasks: 1 (limit: 3967)
+        CPU: 111ms
+     CGroup: /system.slice/mosquitto.service
+             └─4203 /usr/sbin/mosquitto -c /etc/mosquitto/mosquitto.conf
+
+Dec 16 20:19:14 qudrat systemd[1]: Starting mosquitto.service - Mosquitto M…r...
+Dec 16 20:19:14 qudrat mosquitto[4203]: 1797452354: Loading config file /et…conf
+Dec 16 20:19:14 qudrat mosquitto[4203]: 1797452354: Loading config file /et…conf
+Dec 16 20:19:14 qudrat systemd[1]: Started mosquitto.service - Mosquitto MQ…ker.
+Hint: Some lines were ellipsized, use -l to show in full.
+qudrat@qudrat:~/PlantHealth $ ./run.sh decide
+ * Serving Flask app 'plant_health.dashboard'
+ * Debug mode: off
+2026-12-16 20:20:34,691 INFO WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:5000
+2026-12-16 20:20:34,691 INFO Press CTRL+C to quit
+2026-12-16 20:20:34,739 WARNING MQTT connection unavailable: MQTT network loop returned 0.
+2026-12-16 20:20:35,846 WARNING MQTT connection unavailable: MQTT network loop returned 0.
+2026-12-16 20:20:37,956 WARNING MQTT connection unavailable: MQTT network loop returned 0.
+2026-12-16 20:20:42,076 WARNING MQTT connection unavailable: MQTT network loop returned 0.
+2026-12-16 20:20:50,909 WARNING MQTT connection unavailable: MQTT network loop returned 0.
+2026-12-16 20:21:07,248 WARNING MQTT connection unavailable: MQTT network loop returned 0.
+2026-12-16 20:21:42,132 WARNING MQTT connection unavailable: MQTT network loop returned 0.
