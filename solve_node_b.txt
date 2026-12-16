@@ -1,16 +1,13 @@
-grep -E '^PLANT_HEALTH_MQTT_(CA|CERT|KEY)=' /etc/plant-health/decide.env
-
-openssl x509 -in /etc/plant-health/certs/decide.crt -noout -subject
-openssl pkey -in /etc/plant-health/certs/decide.key -noout -check
-openssl verify -purpose sslclient \
-  -CAfile /etc/plant-health/certs/ca.crt \
-  /etc/plant-health/certs/decide.crt
-
-
-
-  If those pass, compare the certificate and key’s public-key fingerprints; they must match:
-
-openssl x509 -in /etc/plant-health/certs/decide.crt -pubkey -noout \
-  | openssl pkey -pubin -outform DER | sha256sum
-openssl pkey -in /etc/plant-health/certs/decide.key -pubout -outform DER \
-  | sha256sum
+Pi B’s client certificate files are not valid at the paths the app uses. The log says decide.key is valid, but decide.crt cannot be read as a certificate and /etc/plant-health/certs/ca.crt is truncated or not a certificate. This explains the PEM lib error. On Pi B, first check the source files:
+sudo openssl x509 -in /root/plant-health-ca/ca.crt -noout -subject
+sudo openssl x509 -in /tmp/decide.crt -noout -subject
+If both succeed, reinstall them with the runtime user as owner:
+RUNTIME_USER="$(id -un)"
+RUNTIME_GROUP="$(id -gn)"
+sudo install -o "$RUNTIME_USER" -g "$RUNTIME_GROUP" -m 644 \
+  /root/plant-health-ca/ca.crt /etc/plant-health/certs/ca.crt
+sudo install -o "$RUNTIME_USER" -g "$RUNTIME_GROUP" -m 644 \
+  /tmp/decide.crt /etc/plant-health/certs/decide.crt
+Then run the openssl verify -purpose sslclient ... check again. If /tmp/decide.crt is invalid but /tmp/decide.csr exists, re-sign that CSR with the existing CA; don’t regenerate the key. The log also shows Pi A received its public cert files, but doesn’t show them being installed under /etc/plant-health/certs/.
+3. Mosquitto is still failing to start. systemctl status only shows exit code 3, not the cause. On Pi B, get the actual error with:
+sudo journalctl -u mosquitto -b -n 80 --no-pager
