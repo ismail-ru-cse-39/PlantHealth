@@ -1,0 +1,29 @@
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/qudrat/PlantHealth/plant_health/__main__.py", line 107, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/qudrat/PlantHealth/plant_health/__main__.py", line 99, in main
+    run_decide_node(home, args.dashboard_host, args.dashboard_port)
+    ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qudrat/PlantHealth/plant_health/mqtt_nodes.py", line 553, in run_decide_node
+    client, host, port = create_mqtt_client(device_id)
+                         ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "/home/qudrat/PlantHealth/plant_health/mqtt_client.py", line 40, in create_mqtt_client
+    configure_mqtt_tls(client, ca_file, cert_file, key_file)
+    ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qudrat/PlantHealth/plant_health/mqtt_security.py", line 34, in configure_mqtt_tls
+    client.tls_set(
+    ~~~~~~~~~~~~~~^
+        ca_certs=str(ca),
+        ^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        tls_version=ssl.PROTOCOL_TLS_CLIENT,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/qudrat/PlantHealth/.venv/lib/python3.13/site-packages/paho/mqtt/client.py", line 1275, in tls_set
+    context.load_cert_chain(certfile, keyfile, keyfile_password)
+    ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ssl.SSLError: [SSL] PEM lib (_ssl.c:4093)
