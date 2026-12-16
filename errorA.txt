@@ -1,152 +1,35 @@
+cd ~/PlantHealth
 set -a
 . /etc/plant-health/sense.env
 set +a
 ./run.sh sense
 bash: cd: /home/hossain/PlantHealth: No such file or directory
-2026-12-16 20:44:15,304 WARNING MQTT connection unavailable: [Errno -2] Name or service not known
-2026-12-16 20:44:15,398 INFO Sense sequence 1: moisture 100.0% (offline); MQTT disconnected, buffer 2/100
-2026-12-16 20:44:15,398 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:44:16,384 WARNING MQTT connection unavailable: [Errno -2] Name or service not known
-2026-12-16 20:44:18,569 WARNING MQTT connection unavailable: [Errno -2] Name or service not known
-2026-12-16 20:44:20,497 INFO Sense sequence 2: moisture 100.0% (offline); MQTT disconnected, buffer 4/100
-2026-12-16 20:44:20,498 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:44:22,645 WARNING MQTT connection unavailable: [Errno -2] Name or service not known
-2026-12-16 20:44:25,597 INFO Sense sequence 3: moisture 100.0% (offline); MQTT disconnected, buffer 6/100
-2026-12-16 20:44:25,598 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:44:30,697 INFO Sense sequence 4: moisture 100.0% (offline); MQTT disconnected, buffer 8/100
-2026-12-16 20:44:30,698 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:44:30,920 WARNING MQTT connection unavailable: [Errno -2] Name or service not known
-2026-12-16 20:44:35,797 INFO Sense sequence 5: moisture 100.0% (offline); MQTT disconnected, buffer 10/100
-2026-12-16 20:44:35,798 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:44:40,897 INFO Sense sequence 6: moisture 100.0% (offline); MQTT disconnected, buffer 12/100
-2026-12-16 20:44:40,898 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:44:45,997 INFO Sense sequence 7: moisture 100.0% (offline); MQTT disconnected, buffer 14/100
-2026-12-16 20:44:45,998 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:44:48,497 WARNING MQTT connection unavailable: [Errno -2] Name or service not known
-2026-12-16 20:44:51,097 INFO Sense sequence 8: moisture 100.0% (offline); MQTT disconnected, buffer 16/100
-2026-12-16 20:44:51,098 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:44:56,197 INFO Sense sequence 9: moisture 100.0% (offline); MQTT disconnected, buffer 18/100
-2026-12-16 20:44:56,198 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:45:01,297 INFO Sense sequence 10: moisture 100.0% (offline); MQTT disconnected, buffer 20/100
-2026-12-16 20:45:01,298 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:45:06,397 INFO Sense sequence 11: moisture 100.0% (offline); MQTT disconnected, buffer 22/100
-2026-12-16 20:45:06,398 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:45:11,497 INFO Sense sequence 12: moisture 100.0% (offline); MQTT disconnected, buffer 24/100
-2026-12-16 20:45:11,498 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:45:16,597 INFO Sense sequence 13: moisture 100.0% (offline); MQTT disconnected, buffer 26/100
-2026-12-16 20:45:16,598 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:45:21,697 INFO Sense sequence 14: moisture 100.0% (offline); MQTT disconnected, buffer 28/100
-2026-12-16 20:45:21,698 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:45:22,021 WARNING MQTT connection unavailable: [Errno -2] Name or service not known
-2026-12-16 20:45:26,797 INFO Sense sequence 15: moisture 100.0% (offline); MQTT disconnected, buffer 30/100
-2026-12-16 20:45:26,798 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:45:31,897 INFO Sense sequence 16: moisture 100.0% (offline); MQTT disconnected, buffer 32/100
-2026-12-16 20:45:31,898 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:45:36,997 INFO Sense sequence 17: moisture 100.0% (offline); MQTT disconnected, buffer 34/100
-2026-12-16 20:45:36,998 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:45:42,097 INFO Sense sequence 18: moisture 100.0% (offline); MQTT disconnected, buffer 36/100
-2026-12-16 20:45:42,098 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:45:47,197 INFO Sense sequence 19: moisture 100.0% (offline); MQTT disconnected, buffer 38/100
-2026-12-16 20:45:47,198 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:45:52,287 INFO Sense sequence 20: moisture 100.0% (offline); MQTT disconnected, buffer 40/100
-2026-12-16 20:45:52,288 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:45:57,387 INFO Sense sequence 21: moisture 100.0% (offline); MQTT disconnected, buffer 42/100
-2026-12-16 20:45:57,388 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:46:02,487 INFO Sense sequence 22: moisture 100.0% (offline); MQTT disconnected, buffer 44/100
-2026-12-16 20:46:02,488 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:46:07,587 INFO Sense sequence 23: moisture 100.0% (offline); MQTT disconnected, buffer 46/100
-2026-12-16 20:46:07,588 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:46:12,687 INFO Sense sequence 24: moisture 100.0% (offline); MQTT disconnected, buffer 48/100
-2026-12-16 20:46:12,688 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:46:17,786 INFO Sense sequence 25: moisture 100.0% (offline); MQTT disconnected, buffer 50/100
-2026-12-16 20:46:17,788 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:46:22,033 WARNING MQTT connection unavailable: [Errno -2] Name or service not known
-2026-12-16 20:46:22,886 INFO Sense sequence 26: moisture 100.0% (offline); MQTT disconnected, buffer 52/100
-2026-12-16 20:46:22,887 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:46:27,986 INFO Sense sequence 27: moisture 100.0% (offline); MQTT disconnected, buffer 54/100
-2026-12-16 20:46:27,987 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:46:33,086 INFO Sense sequence 28: moisture 100.0% (offline); MQTT disconnected, buffer 56/100
-2026-12-16 20:46:33,087 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:46:38,186 INFO Sense sequence 29: moisture 100.0% (offline); MQTT disconnected, buffer 58/100
-2026-12-16 20:46:38,187 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:46:43,285 INFO Sense sequence 30: moisture 100.0% (offline); MQTT disconnected, buffer 60/100
-2026-12-16 20:46:43,287 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:46:48,385 INFO Sense sequence 31: moisture 100.0% (offline); MQTT disconnected, buffer 62/100
-2026-12-16 20:46:48,386 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:46:53,485 INFO Sense sequence 32: moisture 100.0% (offline); MQTT disconnected, buffer 64/100
-2026-12-16 20:46:53,486 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:46:58,585 INFO Sense sequence 33: moisture 100.0% (offline); MQTT disconnected, buffer 66/100
-2026-12-16 20:46:58,586 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:47:03,677 INFO Sense sequence 34: moisture 100.0% (offline); MQTT disconnected, buffer 68/100
-2026-12-16 20:47:03,678 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:47:08,777 INFO Sense sequence 35: moisture 100.0% (offline); MQTT disconnected, buffer 70/100
-2026-12-16 20:47:08,778 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:47:13,868 INFO Sense sequence 36: moisture 100.0% (offline); MQTT disconnected, buffer 72/100
-2026-12-16 20:47:13,869 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:47:18,959 INFO Sense sequence 37: moisture 100.0% (offline); MQTT disconnected, buffer 74/100
-2026-12-16 20:47:18,960 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:47:22,044 WARNING MQTT connection unavailable: [Errno -2] Name or service not known
-2026-12-16 20:47:24,059 INFO Sense sequence 38: moisture 100.0% (offline); MQTT disconnected, buffer 76/100
-2026-12-16 20:47:24,060 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:47:29,158 INFO Sense sequence 39: moisture 100.0% (offline); MQTT disconnected, buffer 78/100
-2026-12-16 20:47:29,160 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:47:34,258 INFO Sense sequence 40: moisture 100.0% (offline); MQTT disconnected, buffer 80/100
-2026-12-16 20:47:34,259 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:47:39,358 INFO Sense sequence 41: moisture 100.0% (offline); MQTT disconnected, buffer 82/100
-2026-12-16 20:47:39,359 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:47:44,449 INFO Sense sequence 42: moisture 100.0% (offline); MQTT disconnected, buffer 84/100
-2026-12-16 20:47:44,451 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:47:49,539 INFO Sense sequence 43: moisture 100.0% (offline); MQTT disconnected, buffer 86/100
-2026-12-16 20:47:49,539 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:47:54,638 INFO Sense sequence 44: moisture 100.0% (offline); MQTT disconnected, buffer 88/100
-2026-12-16 20:47:54,639 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:47:59,738 INFO Sense sequence 45: moisture 100.0% (offline); MQTT disconnected, buffer 90/100
-2026-12-16 20:47:59,739 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:48:04,837 INFO Sense sequence 46: moisture 100.0% (offline); MQTT disconnected, buffer 92/100
-2026-12-16 20:48:04,839 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:48:09,930 INFO Sense sequence 47: moisture 100.0% (offline); MQTT disconnected, buffer 94/100
-2026-12-16 20:48:09,932 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:48:15,022 INFO Sense sequence 48: moisture 100.0% (offline); MQTT disconnected, buffer 96/100
-2026-12-16 20:48:15,023 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:48:20,112 INFO Sense sequence 49: moisture 100.0% (offline); MQTT disconnected, buffer 98/100
-2026-12-16 20:48:20,113 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:48:22,055 WARNING MQTT connection unavailable: [Errno -2] Name or service not known
-2026-12-16 20:48:25,202 INFO Sense sequence 50: moisture 100.0% (offline); MQTT disconnected, buffer 100/100
-2026-12-16 20:48:25,202 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:48:30,301 INFO Sense sequence 51: moisture 100.0% (offline); MQTT disconnected, buffer 100/100
-2026-12-16 20:48:30,302 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:48:35,401 INFO Sense sequence 52: moisture 100.0% (offline); MQTT disconnected, buffer 100/100
-2026-12-16 20:48:35,402 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:48:40,501 INFO Sense sequence 53: moisture 100.0% (offline); MQTT disconnected, buffer 100/100
-2026-12-16 20:48:40,502 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:48:45,601 INFO Sense sequence 54: moisture 100.0% (offline); MQTT disconnected, buffer 100/100
-2026-12-16 20:48:45,602 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:48:50,701 INFO Sense sequence 55: moisture 100.0% (offline); MQTT disconnected, buffer 100/100
-2026-12-16 20:48:50,702 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:48:55,801 INFO Sense sequence 56: moisture 100.0% (offline); MQTT disconnected, buffer 100/100
-2026-12-16 20:48:55,802 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:49:00,901 INFO Sense sequence 57: moisture 100.0% (offline); MQTT disconnected, buffer 100/100
-2026-12-16 20:49:00,902 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:49:06,001 INFO Sense sequence 58: moisture 100.0% (offline); MQTT disconnected, buffer 100/100
-2026-12-16 20:49:06,002 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:49:11,101 INFO Sense sequence 59: moisture 100.0% (offline); MQTT disconnected, buffer 100/100
-2026-12-16 20:49:11,102 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:49:16,192 INFO Sense sequence 60: moisture 100.0% (offline); MQTT disconnected, buffer 100/100
-2026-12-16 20:49:16,193 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:49:21,284 INFO Sense sequence 61: moisture 100.0% (offline); MQTT disconnected, buffer 100/100
-2026-12-16 20:49:21,285 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:49:22,065 WARNING MQTT connection unavailable: [Errno -2] Name or service not known
-2026-12-16 20:49:26,373 INFO Sense sequence 62: moisture 100.0% (offline); MQTT disconnected, buffer 100/100
-2026-12-16 20:49:26,373 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:49:31,472 INFO Sense sequence 63: moisture 100.0% (offline); MQTT disconnected, buffer 100/100
-2026-12-16 20:49:31,473 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:49:36,572 INFO Sense sequence 64: moisture 100.0% (offline); MQTT disconnected, buffer 100/100
-2026-12-16 20:49:36,573 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:49:41,672 INFO Sense sequence 65: moisture 100.0% (offline); MQTT disconnected, buffer 100/100
-2026-12-16 20:49:41,673 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:49:46,764 INFO Sense sequence 66: moisture 100.0% (offline); MQTT disconnected, buffer 100/100
-2026-12-16 20:49:46,764 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:49:51,864 INFO Sense sequence 67: moisture 100.0% (offline); MQTT disconnected, buffer 100/100
-2026-12-16 20:49:51,865 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
-2026-12-16 20:49:56,953 INFO Sense sequence 68: moisture 100.0% (offline); MQTT disconnected, buffer 100/100
-2026-12-16 20:49:56,953 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+2026-12-16 21:02:35,980 INFO Sense sequence 1: moisture 100.0% (offline); MQTT disconnected, buffer 2/100
+2026-12-16 21:02:35,981 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+2026-12-16 21:02:36,051 WARNING MQTT connection unavailable: MQTT network loop returned 0.
+2026-12-16 21:02:37,122 WARNING MQTT connection unavailable: MQTT network loop returned 0.
+2026-12-16 21:02:39,417 WARNING MQTT connection unavailable: MQTT network loop returned 0.
+2026-12-16 21:02:41,080 INFO Sense sequence 2: moisture 100.0% (offline); MQTT disconnected, buffer 4/100
+2026-12-16 21:02:41,081 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+2026-12-16 21:02:43,794 WARNING MQTT connection unavailable: MQTT network loop returned 0.
+2026-12-16 21:02:46,169 INFO Sense sequence 3: moisture 100.0% (offline); MQTT disconnected, buffer 6/100
+2026-12-16 21:02:46,170 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+2026-12-16 21:02:51,269 INFO Sense sequence 4: moisture 100.0% (offline); MQTT disconnected, buffer 8/100
+2026-12-16 21:02:51,270 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+2026-12-16 21:02:52,278 WARNING MQTT connection unavailable: MQTT network loop returned 0.
+2026-12-16 21:02:56,358 INFO Sense sequence 5: moisture 100.0% (offline); MQTT disconnected, buffer 10/100
+2026-12-16 21:02:56,359 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+2026-12-16 21:03:01,457 INFO Sense sequence 6: moisture 100.0% (offline); MQTT disconnected, buffer 12/100
+2026-12-16 21:03:01,458 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+2026-12-16 21:03:06,559 INFO Sense sequence 7: moisture 100.0% (offline); MQTT disconnected, buffer 14/100
+2026-12-16 21:03:06,560 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+2026-12-16 21:03:08,945 WARNING MQTT connection unavailable: MQTT network loop returned 0.
+2026-12-16 21:03:11,648 INFO Sense sequence 8: moisture 100.0% (offline); MQTT disconnected, buffer 16/100
+2026-12-16 21:03:11,649 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+2026-12-16 21:03:16,738 INFO Sense sequence 9: moisture 100.0% (offline); MQTT disconnected, buffer 18/100
+2026-12-16 21:03:16,738 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+2026-12-16 21:03:21,826 INFO Sense sequence 10: moisture 100.0% (offline); MQTT disconnected, buffer 20/100
+2026-12-16 21:03:21,827 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+2026-12-16 21:03:26,914 INFO Sense sequence 11: moisture 100.0% (offline); MQTT disconnected, buffer 22/100
+2026-12-16 21:03:26,915 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+^C
