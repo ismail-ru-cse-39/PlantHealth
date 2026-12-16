@@ -291,7 +291,31 @@ Create a root-owned or service-user-owned environment file on each Pi with permi
 | `PLANT_HEALTH_MQTT_CERT` | `/etc/plant-health/certs/sense.crt` | `/etc/plant-health/certs/decide.crt` |
 | `PLANT_HEALTH_MQTT_KEY` | `/etc/plant-health/certs/sense.key` | `/etc/plant-health/certs/decide.key` |
 
-Pi B also needs `PLANT_HEALTH_SENSE_DEVICE_ID=sense` so it accepts the expected sender. Synchronize both Pi clocks to the same local time source before starting: message timestamps drive the 15-second freshness check. The current code does not configure Pi B as an offline time server automatically.
+Create the environment files from the safe templates in the repository. Run these commands on each Pi from the repository root, as the same user that will run the application:
+
+On Pi A:
+
+```bash
+RUNTIME_USER="$(id -un)"
+RUNTIME_GROUP="$(id -gn)"
+sudo install -d -o "$RUNTIME_USER" -g "$RUNTIME_GROUP" -m 700 /etc/plant-health
+sudo install -o "$RUNTIME_USER" -g "$RUNTIME_GROUP" -m 600 \
+  deploy/env/sense.env.example /etc/plant-health/sense.env
+nano /etc/plant-health/sense.env
+```
+
+On Pi B:
+
+```bash
+RUNTIME_USER="$(id -un)"
+RUNTIME_GROUP="$(id -gn)"
+sudo install -d -o "$RUNTIME_USER" -g "$RUNTIME_GROUP" -m 700 /etc/plant-health
+sudo install -o "$RUNTIME_USER" -g "$RUNTIME_GROUP" -m 600 \
+  deploy/env/decide.env.example /etc/plant-health/decide.env
+nano /etc/plant-health/decide.env
+```
+
+In each file, replace the password placeholder with that node's exact password from `mosquitto_passwd`; replace `pi-b.local` with the exact broker DNS SAN if yours differs. Keep the password inside single quotes. Do not copy real passwords into the repository or commit either `/etc/plant-health/*.env` file. Pi B also needs `PLANT_HEALTH_SENSE_DEVICE_ID=sense` so it accepts the expected sender. Synchronize both Pi clocks to the same local time source before starting: message timestamps drive the 15-second freshness check. The current code does not configure Pi B as an offline time server automatically.
 
 Load the environment file in each terminal session before starting its node:
 
