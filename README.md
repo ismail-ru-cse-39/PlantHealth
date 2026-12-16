@@ -220,7 +220,7 @@ git pull
 
 `./run.sh test` scores the 420 held-out photographs and the held-out moisture rows.
 
-On two Raspberry Pis, Pi A only reads the probe and Pi B decides. The photograph stays on Pi B.
+On two Raspberry Pis, Pi A only reads the probe and Pi B decides. The photograph stays on Pi B. The step-by-step setup is [DEPLOYMENT.md](DEPLOYMENT.md), on branch `ismail`.
 
 ```bash
 # Pi A

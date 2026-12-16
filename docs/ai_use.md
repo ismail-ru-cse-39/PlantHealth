@@ -23,3 +23,11 @@
 - **Files affected:** `plant_health/sense.py`, `plant_health/live.py`, `plant_health/mqtt_link.py`, `plant_health/mqtt_security.py`, `plant_health/dashboard.py`, `plant_health/sensors.py`, `plant_health/moisture_model.py`, `plant_health/data_layout.py`, `plant_health/__main__.py`, `tests/test_pipeline.py`, `README.md`, `PROJECT_PLAN.md`, `docs/ai_use.md`.
 - **How checked:** Unit tests for the topic rights, the two published topics, a buffered message staying stale, and a failed camera keeping a fresh leaf. The leaf checkpoint and its 0.948 score were not retrained.
 - **Limitations:** No broker, certificates, Sense HAT, camera, or second Pi was used. Checklist items stay `[~]` or `[ ]`.
+
+## 16 December 2026, deployment guide
+
+- **Tool:** Cursor, generative model.
+- **Prompt/export:** Write a short step-by-step deployment guide that matches the `ismail` code.
+- **Files affected:** `DEPLOYMENT.md`, `README.md`, `docs/ai_use.md`.
+- **How checked:** Commands, environment names, ports, topics, and the calibration path were read from `run.sh`, `mqtt_link.py`, `mqtt_security.py`, `sense.py`, and `live.py`.
+- **Limitations:** The certificate commands were not run on a Pi. Mosquitto was not started.
