@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="refresh" content="15">
+  <title>Plant Health Monitor</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+</head>
+<body>
+  <main class="dashboard">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Plant Health home">
+        <span class="brand-mark" aria-hidden="true">PH</span>
+        <span>Plant Health</span>
+      </a>
+      <span class="refresh-note">Live monitor · refreshes every 15 seconds</span>
+    </header>
+
+    <section class="intro">
+      <p class="eyebrow">DECISION NODE</p>
+      <h1>Plant health monitor</h1>
+      <p class="subtitle">A clear view of the latest sensor reading and leaf assessment.</p>
+    </section>
+
+    {% if error %}
+    <div class="notice notice-error" role="alert">{{ error }}</div>
+    {% elif notice %}
+    <div class="notice" role="status">{{ notice }}</div>
+    {% endif %}
+
+    <section class="state-card state-{{ state_class }}" aria-label="Current plant state">
+      <div>
+        <p class="eyebrow">CURRENT STATE</p>
+        <h2>{{ state|replace("_", " ")|title }}</h2>
+        <p class="state-reason">{{ reason }}</p>
+      </div>
+      <span class="state-indicator">{{ state|replace("_", " ")|title }}</span>
+    </section>
+
+    <section class="metrics" aria-label="Latest readings">
+      <article class="metric-card">
+        <p class="metric-label">Leaf assessment</p>
+        <p class="metric-value">{{ row.get("leaf_class") or "Unknown" }}</p>
+        {% if row.get("leaf_probability") %}
+        <p class="metric-detail">{{ (row.get("leaf_probability")|float * 100)|round(1) }}% confidence</p>
+        {% else %}
+        <p class="metric-detail">No inference available yet</p>
+        {% endif %}
+      </article>
+
+      <article class="metric-card">
+        <p class="metric-label">Soil moisture</p>
+        <p class="metric-value">{{ row.get("moisture_class") or "Unknown" }}</p>
+        {% if row.get("moisture_pct") %}
+        <p class="metric-detail">{{ row.get("moisture_pct")|float|round(1) }}% moisture</p>
+        {% else %}
+        <p class="metric-detail">No reading available yet</p>
+        {% endif %}
+      </article>
+
+      <article class="metric-card">
+        <p class="metric-label">Sensor link</p>
+        {% if age is not none and age <= 15 %}
+        <p class="metric-value link-live">Live</p>
+        <p class="metric-detail">Updated {{ age|round(0) }} seconds ago</p>
+        {% elif age is not none %}
+        <p class="metric-value link-stale">Stale</p>
+        <p class="metric-detail">Last update {{ age|round(0) }} seconds ago</p>
+        {% else %}
+        <p class="metric-value">Waiting</p>
+        <p class="metric-detail">No sensor reading received</p>
+        {% endif %}
+      </article>
+    </section>
+
+    <section class="content-grid">
+      <article class="panel image-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">CAMERA</p>
+            <h2>Latest leaf image</h2>
+          </div>
+          {% if photo_available %}
+          <span class="tag">Captured on this Pi</span>
+          {% endif %}
+        </div>
+        {% if photo_available %}
+        <img
+          class="leaf-image"
+          src="{{ url_for('latest_image') }}?v={{ photo_mtime }}"
+          alt="Most recently captured plant leaf"
+        >
+        {% else %}
+        <div class="empty-image">
+          <span class="empty-icon" aria-hidden="true">＋</span>
+          <p>No camera image yet</p>
+          <span>An image appears after the next leaf assessment.</span>
+        </div>
+        {% endif %}
+      </article>
+
+      <article class="panel override-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="eyebrow">MANUAL CONTROL</p>
+            <h2>Temporary override</h2>
+          </div>
+        </div>
+        <p class="panel-copy">Apply a short state override. It expires automatically after the selected duration.</p>
+        <form method="post" action="{{ url_for('override') }}" class="override-form">
+          <label for="state">State</label>
+          <select id="state" name="state" required>
+            <option value="HEALTHY">Healthy</option>
+            <option value="NEEDS_ATTENTION">Needs attention</option>
+            <option value="UNKNOWN">Unknown</option>
+          </select>
+
+          <label for="duration">Duration <span>(0–30 seconds)</span></label>
+          <input id="duration" name="duration_seconds" type="number" value="30" min="0" max="30" step="1" required>
+
+          <button type="submit">Apply override</button>
+        </form>
+        <p class="security-note">Dashboard access is local-only. Use an SSH tunnel for remote viewing.</p>
+      </article>
+    </section>
+
+    <footer class="footer">
+      <span>Plant Health · Pi B decision node</span>
+      {% if row.get("timestamp") %}
+      <span>Reading time: {{ row.get("timestamp") }}</span>
+      {% endif %}
+    </footer>
+  </main>
+</body>
+</html>

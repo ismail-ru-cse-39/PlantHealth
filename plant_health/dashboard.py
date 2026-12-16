@@ -5,7 +5,7 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 
-from flask import Flask, jsonify, request
+from flask import Flask, jsonify, redirect, render_template, request, send_file, url_for
 
 from .config import data_dir
 from .decide import StateEngine
@@ -50,27 +50,53 @@ def create_app(home: Path, engine: StateEngine | None = None, on_override=None) 
             return None
         return max(0.0, (datetime.now(timezone.utc) - recorded).total_seconds())
 
+    def latest_photo() -> Path | None:
+        image_dir = data_dir(home) / "live" / "images"
+        photos = [
+            path
+            for path in image_dir.glob("*.jpg")
+            if path.is_file() and not path.is_symlink()
+        ]
+        return max(photos, key=lambda path: path.stat().st_mtime_ns, default=None)
+
+    def render_dashboard(error: str | None = None, notice: str | None = None):
+        row, state, reason = snapshot()
+        photo = latest_photo()
+        age = data_age(row)
+        state_class = {
+            "HEALTHY": "healthy",
+            "NEEDS_ATTENTION": "attention",
+            "UNKNOWN": "unknown",
+        }.get(state, "unknown")
+        return render_template(
+            "dashboard.html",
+            row=row,
+            state=state,
+            state_class=state_class,
+            reason=reason,
+            age=age,
+            photo_available=photo is not None,
+            photo_mtime=0 if photo is None else photo.stat().st_mtime_ns,
+            error=error,
+            notice=notice,
+        )
+
     @app.get("/")
     def index():
-        row, state, reason = snapshot()
-        return (
-            "<html><head><title>Plant Health</title></head><body>"
-            "<h1>Plant Health</h1>"
-            f"<p><strong>State:</strong> {state}</p>"
-            f"<p><strong>Reason:</strong> {reason}</p>"
-            f"<p><strong>Leaf:</strong> {row.get('leaf_class') or 'Unknown'} "
-            f"({row.get('leaf_probability') or 'N/A'})</p>"
-            f"<p><strong>Moisture:</strong> {row.get('moisture_class') or 'Unknown'} "
-            f"{row.get('moisture_pct') or ''}</p>"
-            f"<p><strong>Data age:</strong> "
-            f"{'Unknown' if data_age(row) is None else f'{data_age(row):.1f} seconds'}</p>"
-            "<form method='post' action='/api/override'>"
-            "<select name='state'><option>HEALTHY</option>"
-            "<option>NEEDS_ATTENTION</option><option>UNKNOWN</option></select>"
-            "<input name='duration_seconds' type='number' value='30' min='0'>"
-            "<button type='submit'>Apply override</button></form>"
-            "</body></html>"
-        )
+        notices = {
+            "override": "Override accepted.",
+            "offline": "Override was not published. Check the MQTT connection.",
+        }
+        return render_dashboard(notice=notices.get(request.args.get("notice")))
+
+    @app.get("/latest-image")
+    def latest_image():
+        photo = latest_photo()
+        if photo is None:
+            return "No live image is available.", 404
+        response = send_file(photo, mimetype="image/jpeg", conditional=True)
+        response.headers["Cache-Control"] = "no-store, max-age=0"
+        return response
 
     @app.get("/api/status")
     def status():
@@ -95,9 +121,10 @@ def create_app(home: Path, engine: StateEngine | None = None, on_override=None) 
 
     @app.post("/api/override")
     def override():
+        is_json = request.is_json
         command_published = None
         try:
-            if request.is_json:
+            if is_json:
                 command = validate_command(request.get_data(as_text=True))
             else:
                 duration = float(request.form.get("duration_seconds", "30"))
@@ -112,7 +139,12 @@ def create_app(home: Path, engine: StateEngine | None = None, on_override=None) 
             else:
                 command_published = on_override(command["state"], duration)
         except ValueError as exc:
+            if not is_json:
+                return render_dashboard(error=str(exc)), 400
             return jsonify({"error": str(exc)}), 400
+        if not is_json:
+            notice = "offline" if command_published is False else "override"
+            return redirect(url_for("index", notice=notice), code=303)
         return jsonify({
             "state": command["state"],
             "duration_seconds": duration,
