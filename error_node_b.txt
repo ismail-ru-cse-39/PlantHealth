@@ -1,42 +1,28 @@
-qudrat@qudrat:~/PlantHealth $ sudo systemctl restart mosquitto
-qudrat@qudrat:~/PlantHealth $ sudo systemctl status mosquitto --no-pager
-● mosquitto.service - Mosquitto MQTT Broker
-     Loaded: loaded (/usr/lib/systemd/system/mosquitto.service; enabled; preset: enabled)
-     Active: active (running) since Wed 2026-12-16 20:44:29 GMT; 27s ago
- Invocation: 412c973074e94f8ab49a4eb2553e6649
-       Docs: man:mosquitto.conf(5)
-             man:mosquitto(8)
-    Process: 4512 ExecStartPre=/bin/mkdir -m 740 -p /var/log/mosquitto (code=exited, status=0/SUCCESS)
-    Process: 4514 ExecStartPre=/bin/chown mosquitto:mosquitto /var/log/mosquitto (code=exited, status=0/SUCCESS)
-    Process: 4516 ExecStartPre=/bin/mkdir -m 740 -p /run/mosquitto (code=exited, status=0/SUCCESS)
-    Process: 4518 ExecStartPre=/bin/chown mosquitto:mosquitto /run/mosquitto (code=exited, status=0/SUCCESS)
-   Main PID: 4520 (mosquitto)
-      Tasks: 1 (limit: 3967)
-        CPU: 128ms
-     CGroup: /system.slice/mosquitto.service
-             └─4520 /usr/sbin/mosquitto -c /etc/mosquitto/mosquitto.conf
-
-Dec 16 20:44:28 qudrat systemd[1]: Starting mosquitto.service - Mosquitto M…r...
-Dec 16 20:44:29 qudrat mosquitto[4520]: 1797453869: Loading config file /et…conf
-Dec 16 20:44:29 qudrat systemd[1]: Started mosquitto.service - Mosquitto MQ…ker.
-Hint: Some lines were ellipsized, use -l to show in full.
-qudrat@qudrat:~/PlantHealth $ sudo ss -ltnp | grep ':8883'
-LISTEN 0      100          0.0.0.0:8883      0.0.0.0:*    users:(("mosquitto",pid=4520,fd=5))                      
-qudrat@qudrat:~/PlantHealth $ ./run.sh decide
-Set PLANT_HEALTH_MQTT_HOST to the decision-node broker hostname.
-qudrat@qudrat:~/PlantHealth $ ./run.sh decide
-Set PLANT_HEALTH_MQTT_HOST to the decision-node broker hostname.
 qudrat@qudrat:~/PlantHealth $ set -a
 . /etc/plant-health/decide.env
 set +a
 ./run.sh decide
  * Serving Flask app 'plant_health.dashboard'
  * Debug mode: off
-2026-12-16 20:48:27,273 INFO WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+2026-12-16 21:04:28,289 INFO WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
  * Running on http://127.0.0.1:5000
-2026-12-16 20:48:27,274 INFO Press CTRL+C to quit
-2026-12-16 20:48:27,318 WARNING MQTT connection unavailable: MQTT network loop returned 0.
-2026-12-16 20:48:28,444 WARNING MQTT connection unavailable: MQTT network loop returned 0.
-2026-12-16 20:48:30,515 WARNING MQTT connection unavailable: MQTT network loop returned 0.
-2026-12-16 20:48:34,649 WARNING MQTT connection unavailable: MQTT network loop returned 0.
-2026-12-16 20:48:43,202 WARNING MQTT connection unavailable: MQTT network loop returned 0.
+2026-12-16 21:04:28,290 INFO Press CTRL+C to quit
+2026-12-16 21:04:28,377 INFO Decide node connected to MQTT broker qudrat:8883
+2026-12-16 21:04:28,379 INFO Sense node status: {"device_id": "sense", "status": "offline"}
+2026-12-16 21:05:19,651 INFO Ignored buffered telemetry; it cannot refresh sensor state.
+2026-12-16 21:05:19,652 INFO Sense node status: {"device_id": "sense", "status": "online", "timestamp": "2026-12-16T21:05:19.590516+00:00"}
+[2:22:58.894201673] [4729]  INFO Camera camera_manager.cpp:340 libcamera v0.7.2+rpt20260817
+[2:22:58.915918727] [4742]  INFO RPI pipeline_base.cpp:1133 Using configuration file '/usr/share/libcamera/pipeline/rpi/vc4/rpi_apps.yaml'
+[2:22:58.943025373] [4742]  INFO IPAProxy ipa_proxy.cpp:184 Using tuning file /usr/share/libcamera/ipa/rpi/vc4/imx708.json
+[2:22:58.950257736] [4742]  INFO Camera camera_manager.cpp:223 Adding camera '/base/soc/i2c0mux/i2c@1/imx708@1a' for pipeline handler rpi/vc4
+[2:22:58.950342605] [4742]  INFO RPI vc4.cpp:445 Registered camera /base/soc/i2c0mux/i2c@1/imx708@1a to Unicam device /dev/media2 and ISP device /dev/media0
+2026-12-16 21:05:25,424 INFO Initialization successful.
+2026-12-16 21:05:25,425 INFO Camera now open.
+2026-12-16 21:05:25,433 INFO Camera configuration has been adjusted!
+[2:22:58.960795647] [4729]  INFO Camera camera.cpp:1216 configuring streams: (0) 4608x2592-BGR888/sRGB (1) 4608x2592-SBGGR10_CSI2P/RAW
+[2:22:58.961280807] [4742]  INFO RPI vc4.cpp:620 Sensor: /base/soc/i2c0mux/i2c@1/imx708@1a - Selected sensor format: 4608x2592-SBGGR10_1X10/RAW - Selected unicam format: 4608x2592-pBAA/RAW
+2026-12-16 21:05:25,438 INFO Configuration successful!
+2026-12-16 21:05:25,486 INFO Camera started
+2026-12-16 21:05:26,976 INFO Camera stopped
+2026-12-16 21:05:27,381 INFO Camera closed successfully.
+Illegal instruction
