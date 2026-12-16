@@ -37,9 +37,19 @@
 - **Files affected:** `docs/deployment.md`.
 - **How checked:** Reviewed command ordering, certificate paths, and file permissions against the Mosquitto example and runtime configuration; tested the OpenSSL signing and verification options with temporary certificates; `git diff --check` passed. Certificate commands still need to be run on the physical Pis.
 
+
+
 ## 16 December 2026 — runtime environment file templates
 
 - **Tool:** GitHub Copilot CLI.
 - **Prompt/export:** Help create the Pi A and Pi B environment files from deployment guide step 4.
 - **Files affected:** `deploy/env/sense.env.example`, `deploy/env/decide.env.example`, and `docs/deployment.md`.
 - **How checked:** Confirmed the templates use the runtime's expected variable names and certificate paths; `git diff --check` passed. Real environment files and passwords remain on the Pis.
+
+
+- **Tool:** Cursor.
+- **Prompt/export:** Explain the Pi B error in `error.txt` and write the retry command.
+- **Files affected:** `solutionI.txt`.
+- **How checked:** Compared the pasted OpenSSL output and the `scp` host-key prompt in `error.txt` with the certificate paths in `docs/deployment.md`.
+- **Limitations:** The copy back to Pi A has not been confirmed on the Pis.
+
