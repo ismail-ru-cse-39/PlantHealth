@@ -87,6 +87,24 @@ Then retry from Pi A using Pi B's actual login username and LAN IP:
 If SSH is active and listening but connections are still refused, check
 whether a firewall is rejecting port 22.
 
+6. "Host key verification failed" on the first SSH connection
+
+The first SSH connection asks you to trust the host key. Before accepting,
+confirm the Pi A key fingerprint locally. On Pi A:
+
+  sudo ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+
+Compare its SHA256 fingerprint with the one shown by scp. If they match, from
+Pi B connect once and type "yes" at the prompt:
+
+  PI_A_USER=pi
+  PI_A_IP=192.168.1.51
+  ssh "$PI_A_USER@$PI_A_IP"
+
+Exit that SSH session, then retry the scp command. Replace the username and IP
+with Pi A's actual login and address. If the fingerprints do not match, do not
+accept the key; verify that the IP is Pi A's.
+
 Keep all private keys and password files out of the repository. The CA private
 key stays on Pi B; the sense and decide private keys stay on their respective
 Pis. Only CSRs and public certificates may be transferred.
