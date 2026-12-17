@@ -81,3 +81,10 @@
 - **Files affected:** `docs/report/AI_At_The_Edge.pdf`.
 - **Limitations:** This commit only adds the report files.
 
+## 17 December 2026 — live probe moisture calibration
+
+- **Tool:** Cursor.
+- **Prompt/export:** User asked to replace table medians with live PCF8591 endpoints after telemetry showed 100% moisture.
+- **Files affected:** `data/moisture/calibration.json`, `docs/ai_use.md`.
+- **Limitations:** `dry_raw` 195.0 comes from the committed sense telemetry (probe in air). `wet_raw` 155.0 is interim until `./run.sh collect --moisture Wet` on the Pis; update both nodes with the measured water raw.
+
