@@ -1,9 +1,0 @@
-cd ~/PlantHealth
-set -a
-. /etc/plant-health/sense.env
-set +a
-getent hosts "$PLANT_HEALTH_MQTT_HOST"
-nc -vz "$PLANT_HEALTH_MQTT_HOST" "$PLANT_HEALTH_MQTT_PORT"
-ls -l "$PLANT_HEALTH_MQTT_CA" "$PLANT_HEALTH_MQTT_CERT" "$PLANT_HEALTH_MQTT_KEY"
-openssl verify -purpose sslclient -CAfile "$PLANT_HEALTH_MQTT_CA" "$PLANT_HEALTH_MQTT_CERT"
-./run.sh sense
