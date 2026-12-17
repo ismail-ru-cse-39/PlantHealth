@@ -1,18 +1,12 @@
-qudrat@qudrat:~/PlantHealth $ cat /proc/device-tree/model; echo; uname -m
-Raspberry Pi 4 Model B Rev 1.5
-aarch64
-
-
-qudrat@qudrat:~/PlantHealth $ .venv/bin/python -c 'import platform, torch, torchvision; print(platform.platform(), platform.machine()); print(torch.__version__, torchvision.__version__)'
-Linux-6.18.50+rpt-rpi-v8-aarch64-with-glibc2.41 aarch64
-2.15.0+cu132 0.29.2+cu132
-
-
-qudrat@qudrat:~/PlantHealth $ .venv/bin/python - <<'PY'
-import torch
-from torchvision import models
-model = models.mobilenet_v2(weights=None).eval()
-with torch.inference_mode():
-    print(model(torch.zeros(1, 3, 224, 224)).shape)
-PY
-Illegal instruction
+qudrat@qudrat:~/PlantHealth $ set -a
+. /etc/plant-health/decide.env
+set +a
+./run.sh decide
+ * Serving Flask app 'plant_health.dashboard'
+ * Debug mode: off
+2026-12-17 13:30:44,629 INFO WARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.
+ * Running on http://127.0.0.1:5000
+2026-12-17 13:30:44,629 INFO Press CTRL+C to quit
+2026-12-17 13:30:44,712 INFO Decide node connected to MQTT broker qudrat:8883
+2026-12-17 13:30:44,713 INFO Sense node status: {"device_id": "sense", "status": "online", "timestamp": "2026-12-16T22:32:47.610340+00:00"}
+^C2026-12-17 13:31:35,807 WARNING Decide node MQTT connection lost: Normal disconnection
