@@ -95,3 +95,10 @@
 - **Files affected:** `data/moisture/calibration.json`, `docs/ai_use.md`.
 - **Limitations:** `wet_raw` 153.0 is the median of session 20261217 (41 rows, raw 152–154). `dry_raw` stays 195.0 from the earlier air rows.
 
+## 17 December 2026 — Pi A broker name fix
+
+- **Tool:** Cursor.
+- **Prompt/export:** User asked to write the name-resolution fix into solutionA.txt from the new sense log.
+- **Files affected:** `solutionA.txt`, `docs/ai_use.md`.
+- **Limitations:** The log shows `[Errno -2] Name or service not known`. The hosts command is not yet confirmed on Pi A.
+

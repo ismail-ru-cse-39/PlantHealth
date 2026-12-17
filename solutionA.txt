@@ -1,3 +1,51 @@
+Step 1. Pi A cannot resolve the broker name.
+
+The MQTT line in the log is:
+
+MQTT connection unavailable: [Errno -2] Name or service not known
+
+The Sense HAT lines are the missing LED only. Moisture at 100% in this log is the probe in water, saved locally while the buffer grows.
+
+On Pi A, before starting sense again:
+
+getent hosts qudrat
+
+That must print:
+
+172.20.10.5 qudrat
+
+172.20.10.6 is Pi A. Do not use that address for the name qudrat.
+
+If getent prints nothing, add the broker:
+
+echo "172.20.10.5 qudrat" | sudo tee -a /etc/hosts
+getent hosts qudrat
+
+Step 2. Start decide on Pi B and leave that terminal open.
+
+sudo systemctl restart mosquitto
+cd ~/PlantHealth
+set -a; . /etc/plant-health/decide.env; set +a
+./run.sh decide
+
+Wait until it prints:
+
+Decide node connected to MQTT broker qudrat:8883
+
+Step 3. Start sense on Pi A.
+
+cd ~/PlantHealth
+set -a; . /etc/plant-health/sense.env; set +a
+./run.sh sense
+
+Pi A is connected when the log says:
+
+MQTT connected, buffer 0/100
+
+On Pi B, the sense status time must be from this session.
+
+Log
+---
 -17 13:45:20,000 INFO Sense sequence 20: moisture 100.0% (offline); MQTT disconnected, buffer 40/100
 2026-12-17 13:45:20,001 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
 2026-12-17 13:45:25,090 INFO Sense sequence 21: moisture 100.0% (offline); MQTT disconnected, buffer 42/100
