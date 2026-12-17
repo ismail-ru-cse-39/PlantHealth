@@ -88,3 +88,10 @@
 - **Files affected:** `data/moisture/calibration.json`, `docs/ai_use.md`.
 - **Limitations:** `dry_raw` 195.0 comes from the committed sense telemetry (probe in air). `wet_raw` 155.0 is interim until `./run.sh collect --moisture Wet` on the Pis; update both nodes with the measured water raw.
 
+## 17 December 2026 — wet endpoint from live water sample
+
+- **Tool:** Cursor.
+- **Prompt/export:** User asked to set the wet calibration endpoint from the latest telemetry session.
+- **Files affected:** `data/moisture/calibration.json`, `docs/ai_use.md`.
+- **Limitations:** `wet_raw` 153.0 is the median of session 20261217 (41 rows, raw 152–154). `dry_raw` stays 195.0 from the earlier air rows.
+
