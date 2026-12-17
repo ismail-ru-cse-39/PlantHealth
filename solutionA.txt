@@ -1,81 +1,48 @@
-Pi A sensor start
-
-errorA.txt records this command on Pi A:
-
-set -a
-. /etc/plant-health/sense.env
-set +a
-./run.sh sense
-
-The file does not include a traceback. This command fails at startup when ca.crt, sense.crt, or sense.key under /etc/plant-health/certs/ is missing or is not a matching certificate and key. Pi B copied the public certificate as /tmp/sense-public.crt. Install that file. Do not install /tmp/sense.crt unless that path exists.
-
-Step 1. Install the Pi A certificate
-
-On Pi A:
-
-RUNTIME_USER="$(id -un)"
-RUNTIME_GROUP="$(id -gn)"
-ls -l /tmp/sense-public.crt /tmp/plant-health-ca.crt /etc/plant-health/certs/sense.key
-install -o "$RUNTIME_USER" -g "$RUNTIME_GROUP" -m 644 \
-  /tmp/plant-health-ca.crt /etc/plant-health/certs/ca.crt
-install -o "$RUNTIME_USER" -g "$RUNTIME_GROUP" -m 644 \
-  /tmp/sense-public.crt /etc/plant-health/certs/sense.crt
-chmod 600 /etc/plant-health/certs/sense.key
-openssl verify -purpose sslclient \
-  -CAfile /etc/plant-health/certs/ca.crt /etc/plant-health/certs/sense.crt
-
-Wait until openssl verify prints OK.
-
-In /etc/plant-health/sense.env, PLANT_HEALTH_MQTT_HOST must be the DNS name in Pi B's broker certificate. PLANT_HEALTH_MQTT_PASSWORD must be the Mosquitto password for user sense, created on Pi B with mosquitto_passwd. It is not the Linux login password.
-
-Do not create the CA again.
-
-Step 2. Start Pi B, then Pi A
-
-OK from openssl verify means the Pi A certificate is installed.
-
-On Pi B, in one terminal:
-
-sudo systemctl restart mosquitto
-sudo systemctl --no-pager --full status mosquitto
-cd ~/PlantHealth
-set -a
-. /etc/plant-health/decide.env
-set +a
-./run.sh decide
-
-Leave that process running. The status line must show active (running) before you start Pi A.
-
-On Pi A:
-
-cd ~/PlantHealth
-set -a
-. /etc/plant-health/sense.env
-set +a
-./run.sh sense
-
-In /etc/plant-health/sense.env, PLANT_HEALTH_MQTT_HOST must be the DNS name in Pi B's broker certificate. PLANT_HEALTH_MQTT_PASSWORD must be the Mosquitto password for user sense. It is not the Linux login password.
-
-Step 3. Point qudrat at Pi B, then start sense
-
-The broker certificate name is qudrat. sense.env is correct when PLANT_HEALTH_MQTT_HOST=qudrat, PLANT_HEALTH_MQTT_USERNAME=sense, and the certificate paths are /etc/plant-health/certs/ca.crt, sense.crt, and sense.key.
-
-PLANT_HEALTH_MQTT_PASSWORD must be the password typed on Pi B for Mosquitto user sense. The example value sense123 works only if that is the password that was typed.
-
-On Pi A:
-
-getent hosts qudrat
-
-That must print 172.20.10.5 qudrat. If it prints nothing, run:
-
-echo "172.20.10.5 qudrat" | sudo tee -a /etc/hosts
-
-./run.sh does not read the env file by itself. Then:
-
-cd ~/PlantHealth
-set -a
-. /etc/plant-health/sense.env
-set +a
-./run.sh sense
-
-Start ./run.sh decide on Pi B first and leave it running.
+-17 13:45:20,000 INFO Sense sequence 20: moisture 100.0% (offline); MQTT disconnected, buffer 40/100
+2026-12-17 13:45:20,001 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+2026-12-17 13:45:25,090 INFO Sense sequence 21: moisture 100.0% (offline); MQTT disconnected, buffer 42/100
+2026-12-17 13:45:25,090 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+2026-12-17 13:45:30,179 INFO Sense sequence 22: moisture 100.0% (offline); MQTT disconnected, buffer 44/100
+2026-12-17 13:45:30,179 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+2026-12-17 13:45:35,279 INFO Sense sequence 23: moisture 100.0% (offline); MQTT disconnected, buffer 46/100
+2026-12-17 13:45:35,280 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+2026-12-17 13:45:40,380 INFO Sense sequence 24: moisture 100.0% (offline); MQTT disconnected, buffer 48/100
+2026-12-17 13:45:40,381 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+2026-12-17 13:45:45,480 INFO Sense sequence 25: moisture 100.0% (offline); MQTT disconnected, buffer 50/100
+2026-12-17 13:45:45,482 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+2026-12-17 13:45:46,738 WARNING MQTT connection unavailable: [Errno -2] Name or service not known
+2026-12-17 13:45:50,581 INFO Sense sequence 26: moisture 100.0% (offline); MQTT disconnected, buffer 52/100
+2026-12-17 13:45:50,583 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+2026-12-17 13:45:55,671 INFO Sense sequence 27: moisture 100.0% (offline); MQTT disconnected, buffer 54/100
+2026-12-17 13:45:55,672 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+2026-12-17 13:46:00,771 INFO Sense sequence 28: moisture 100.0% (offline); MQTT disconnected, buffer 56/100
+2026-12-17 13:46:00,772 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+2026-12-17 13:46:05,860 INFO Sense sequence 29: moisture 100.0% (offline); MQTT disconnected, buffer 58/100
+2026-12-17 13:46:05,861 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+2026-12-17 13:46:10,960 INFO Sense sequence 30: moisture 100.0% (offline); MQTT disconnected, buffer 60/100
+2026-12-17 13:46:10,962 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+2026-12-17 13:46:16,061 INFO Sense sequence 31: moisture 100.0% (offline); MQTT disconnected, buffer 62/100
+2026-12-17 13:46:16,063 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+2026-12-17 13:46:21,155 INFO Sense sequence 32: moisture 100.0% (offline); MQTT disconnected, buffer 64/100
+2026-12-17 13:46:21,156 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+2026-12-17 13:46:26,247 INFO Sense sequence 33: moisture 100.0% (offline); MQTT disconnected, buffer 66/100
+2026-12-17 13:46:26,248 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+2026-12-17 13:46:31,337 INFO Sense sequence 34: moisture 100.0% (offline); MQTT disconnected, buffer 68/100
+2026-12-17 13:46:31,337 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+2026-12-17 13:46:36,426 INFO Sense sequence 35: moisture 100.0% (offline); MQTT disconnected, buffer 70/100
+2026-12-17 13:46:36,426 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+2026-12-17 13:46:41,514 INFO Sense sequence 36: moisture 100.0% (offline); MQTT disconnected, buffer 72/100
+2026-12-17 13:46:41,515 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+2026-12-17 13:46:46,615 INFO Sense sequence 37: moisture 100.0% (offline); MQTT disconnected, buffer 74/100
+2026-12-17 13:46:46,616 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+2026-12-17 13:46:46,750 WARNING MQTT connection unavailable: [Errno -2] Name or service not known
+2026-12-17 13:46:51,715 INFO Sense sequence 38: moisture 100.0% (offline); MQTT disconnected, buffer 76/100
+2026-12-17 13:46:51,717 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+2026-12-17 13:46:56,816 INFO Sense sequence 39: moisture 100.0% (offline); MQTT disconnected, buffer 78/100
+2026-12-17 13:46:56,818 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+2026-12-17 13:47:01,917 INFO Sense sequence 40: moisture 100.0% (offline); MQTT disconnected, buffer 80/100
+2026-12-17 13:47:01,919 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+2026-12-17 13:47:07,018 INFO Sense sequence 41: moisture 100.0% (offline); MQTT disconnected, buffer 82/100
+2026-12-17 13:47:07,020 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
+2026-12-17 13:47:12,119 INFO Sense sequence 42: moisture 100.0% (offline); MQTT disconnected, buffer 84/100
+2026-12-17 13:47:12,120 WARNING Sense HAT unavailable; cannot display OFFLINE: Cannot detect RPi-Sense FB device
